@@ -1,13 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-TARGETS=(
-  "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.droptape.host.json"
-  "$HOME/Library/Application Support/Chromium/NativeMessagingHosts/com.droptape.host.json"
-  "$HOME/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.droptape.host.json"
-  "$HOME/Library/Application Support/Microsoft Edge/NativeMessagingHosts/com.droptape.host.json"
-  "$HOME/Library/Application Support/Arc/User Data/NativeMessagingHosts/com.droptape.host.json"
-)
+OS_NAME="$(uname -s)"
+TARGETS=()
+
+if [ "$OS_NAME" = "Darwin" ]; then
+  TARGETS=(
+    "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.droptape.host.json"
+    "$HOME/Library/Application Support/Chromium/NativeMessagingHosts/com.droptape.host.json"
+    "$HOME/Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.droptape.host.json"
+    "$HOME/Library/Application Support/Microsoft Edge/NativeMessagingHosts/com.droptape.host.json"
+    "$HOME/Library/Application Support/Arc/User Data/NativeMessagingHosts/com.droptape.host.json"
+    "$HOME/Library/Application Support/Vivaldi/NativeMessagingHosts/com.droptape.host.json"
+  )
+elif [ "$OS_NAME" = "Linux" ]; then
+  XDG_CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
+  TARGETS=(
+    "$XDG_CFG/google-chrome/NativeMessagingHosts/com.droptape.host.json"
+    "$XDG_CFG/google-chrome-beta/NativeMessagingHosts/com.droptape.host.json"
+    "$XDG_CFG/chromium/NativeMessagingHosts/com.droptape.host.json"
+    "$XDG_CFG/BraveSoftware/Brave-Browser/NativeMessagingHosts/com.droptape.host.json"
+    "$XDG_CFG/microsoft-edge/NativeMessagingHosts/com.droptape.host.json"
+    "$XDG_CFG/vivaldi/NativeMessagingHosts/com.droptape.host.json"
+    "$XDG_CFG/opera/NativeMessagingHosts/com.droptape.host.json"
+  )
+else
+  echo "Sistema não suportado por uninstall.sh: $OS_NAME (no Windows use uninstall.bat)."
+  exit 1
+fi
+
+pkill -f "\.droptape/droptape_host\.py" 2>/dev/null || true
 
 removed=0
 for file in "${TARGETS[@]}"; do

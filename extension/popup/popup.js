@@ -17,6 +17,7 @@
 
   const state = {
     extensionId: "",
+    platformOs: "",
     settings: {
       outputDir: "~/Downloads",
       defaultPreset: "max",
@@ -126,8 +127,28 @@
     return `${val.toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
   }
 
+  function detectFallbackPlatformOs() {
+    const ua = (navigator.userAgent || "").toLowerCase();
+    if (ua.includes("windows")) return "win";
+    if (ua.includes("linux")) return "linux";
+    if (ua.includes("mac")) return "mac";
+    return "";
+  }
+
   function installCommand() {
-    return "./install.sh";
+    return state.platformOs === "win" ? ".\\install.bat" : "./install.sh";
+  }
+
+  function ytDlpInstallHint() {
+    if (state.platformOs === "win") return "winget install yt-dlp.yt-dlp";
+    if (state.platformOs === "mac") return "brew install yt-dlp";
+    return "sudo apt install yt-dlp (ou pipx install yt-dlp)";
+  }
+
+  function revealButtonLabel() {
+    if (state.platformOs === "mac") return "Abrir no Finder";
+    if (state.platformOs === "win") return "Abrir no Explorer";
+    return "Abrir na pasta";
   }
 
   function copyWithFeedback(button, text) {
@@ -176,7 +197,7 @@
       els.engineDot.className = "engine-dot warn";
       els.engineStatusText.textContent = "yt-dlp ausente";
       els.setupBanner.hidden = false;
-      els.setupBannerDesc.textContent = "yt-dlp não encontrado no PATH. Instale com: brew install yt-dlp";
+      els.setupBannerDesc.textContent = `yt-dlp não encontrado no PATH. Instale com: ${ytDlpInstallHint()}`;
       els.diagYtDlp.textContent = "Não encontrado";
       els.diagFfmpeg.textContent = info.ffmpeg_available ? "Disponível" : "Ausente";
     } else {
@@ -347,7 +368,7 @@
         const revealBtn = document.createElement("button");
         revealBtn.type = "button";
         revealBtn.className = "link-btn";
-        revealBtn.textContent = "Abrir no Finder";
+        revealBtn.textContent = revealButtonLabel();
         revealBtn.addEventListener("click", () => {
           sendRuntime({ type: "REVEAL_FILE", filepath: item.filepath });
         });
@@ -544,6 +565,7 @@
     const init = await sendRuntime({ type: "GET_INIT" });
     if (init?.ok) {
       state.extensionId = init.extensionId || "";
+      state.platformOs = init.platformOs || detectFallbackPlatformOs();
       state.settings = init.settings || state.settings;
       state.queue = init.queue || [];
       state.history = init.history || [];
@@ -559,6 +581,8 @@
         state.settings.autoCookiesSocial && state.tab.platform?.needsCookies
       );
       selectPreset(state.settings.defaultPreset || "max");
+    } else {
+      state.platformOs = detectFallbackPlatformOs();
     }
 
     renderHostStatus();

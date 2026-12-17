@@ -1,5 +1,5 @@
-#!/Library/Frameworks/Python.framework/Versions/3.12/bin/python3
-"""DropTape Native Messaging Host for Chrome / Chromium browsers on macOS."""
+#!/usr/bin/env python3
+"""DropTape Native Messaging Host for Chrome / Chromium browsers (macOS, Windows, Linux)."""
 
 from __future__ import annotations
 
@@ -15,15 +15,105 @@ import threading
 import time
 from typing import Any
 
-# Ensure Chrome's minimal PATH still finds Homebrew, Python framework, and user binaries.
-EXTRA_PATHS = [
-    "/opt/homebrew/bin",
-    "/usr/local/bin",
-    "/Library/Frameworks/Python.framework/Versions/3.12/bin",
-    os.path.expanduser("~/.local/bin"),
-]
-current_path = os.environ.get("PATH", "")
-os.environ["PATH"] = ":".join(EXTRA_PATHS + ([current_path] if current_path else []))
+
+def get_extra_paths(platform_name: str | None = None, env: dict[str, str] | None = None) -> list[str]:
+    """Return common binary directories where yt-dlp, ffmpeg, and Python tools live per OS."""
+    plat = platform_name or sys.platform
+    e = env if env is not None else os.environ
+    candidates: list[str] = []
+
+    if plat == "darwin":
+        candidates.extend(
+            [
+                "/opt/homebrew/bin",
+                "/usr/local/bin",
+                "/Library/Frameworks/Python.framework/Versions/3.12/bin",
+                os.path.dirname(sys.executable),
+                os.path.expanduser("~/.local/bin"),
+            ]
+        )
+    elif plat == "win32":
+        py_dir = os.path.dirname(sys.executable)
+        if py_dir:
+            candidates.extend([py_dir, os.path.join(py_dir, "Scripts")])
+        local_app_data = e.get("LOCALAPPDATA", "")
+        if local_app_data:
+            candidates.append(os.path.join(local_app_data, "Microsoft", "WinGet", "Links"))
+        user_profile = e.get("USERPROFILE", "")
+        if user_profile:
+            candidates.extend(
+                [
+                    os.path.join(user_profile, "scoop", "shims"),
+                    os.path.join(user_profile, ".local", "bin"),
+                    os.path.join(user_profile, ".droptape", "bin"),
+                ]
+            )
+        program_data = e.get("ProgramData", "")
+        if program_data:
+            candidates.append(os.path.join(program_data, "chocolatey", "bin"))
+        candidates.append(os.path.expanduser("~/.local/bin"))
+    else:
+        candidates.extend(
+            [
+                os.path.expanduser("~/.local/bin"),
+                "/usr/local/bin",
+                "/usr/bin",
+                "/snap/bin",
+                "/home/linuxbrew/.linuxbrew/bin",
+                os.path.dirname(sys.executable),
+            ]
+        )
+
+    deduped: list[str] = []
+    seen: set[str] = set()
+    for path in candidates:
+        if path and path not in seen:
+            seen.add(path)
+            deduped.append(path)
+    return deduped
+
+
+def configure_runtime_path() -> None:
+    """Ensure Chrome's minimal PATH still finds package-manager and user binaries."""
+    extra = get_extra_paths()
+    current_parts = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    merged: list[str] = []
+    seen: set[str] = set()
+    for part in extra + current_parts:
+        if part not in seen:
+            seen.add(part)
+            merged.append(part)
+    os.environ["PATH"] = os.pathsep.join(merged)
+
+
+configure_runtime_path()
+
+
+def configure_stdio_binary() -> None:
+    """Force binary mode on Windows stdin/stdout so 4-byte framing is not corrupted by CRLF."""
+    if sys.platform != "win32":
+        return
+    try:
+        import msvcrt
+
+        msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+        msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+
+def _subprocess_kwargs() -> dict[str, Any]:
+    if sys.platform == "win32":
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+    return {}
+
+
+def _child_env() -> dict[str, str]:
+    return {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+
+
+def expand_user_path(path_str: str | None, default: str = "~/Downloads") -> str:
+    return os.path.normpath(os.path.expanduser(path_str or default))
 
 STDOUT_LOCK = threading.Lock()
 PROCESSES_LOCK = threading.Lock()
@@ -96,7 +186,11 @@ def probe_media_streams(filepath: str, ffprobe_bin: str) -> tuple[dict[str, Any]
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=_child_env(),
         timeout=15,
+        **_subprocess_kwargs(),
     )
     if proc.returncode != 0:
         return None, None
@@ -230,6 +324,10 @@ def ensure_quicktime_compatible(dl_id: str, filepath: str, preset: str) -> tuple
         stdout=subprocess.DEVNULL,
         stderr=subprocess.PIPE,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=_child_env(),
+        **_subprocess_kwargs(),
     )
     with PROCESSES_LOCK:
         ACTIVE_PROCESSES[dl_id] = proc
@@ -282,7 +380,8 @@ def write_temp_cookies(cookies_text: str | None) -> str | None:
         return None
     fd, path = tempfile.mkstemp(prefix="droptape_cookies_", suffix=".txt")
     try:
-        os.chmod(path, 0o600)
+        if sys.platform != "win32":
+            os.chmod(path, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(cookies_text)
     except Exception:
@@ -332,7 +431,7 @@ def build_download_command(
     cookies_path: str | None = None,
 ) -> list[str]:
     preset_flags = PRESET_ARGS.get(preset, PRESET_ARGS["max"])
-    expanded_dir = os.path.expanduser(output_dir or "~/Downloads")
+    expanded_dir = expand_user_path(output_dir)
     return [
         yt_dlp_bin,
         *build_common_args(url=url, referer=referer, user_agent=user_agent, cookies_path=cookies_path),
@@ -372,8 +471,12 @@ def handle_ping(msg: dict[str, Any]) -> None:
             version = subprocess.check_output(
                 [yt_dlp_bin, "--no-update", "--version"],
                 text=True,
+                encoding="utf-8",
+                errors="replace",
+                env=_child_env(),
                 stderr=subprocess.DEVNULL,
                 timeout=8,
+                **_subprocess_kwargs(),
             ).strip()
         except Exception:
             version = None
@@ -386,7 +489,8 @@ def handle_ping(msg: dict[str, Any]) -> None:
             "yt_dlp_version": version,
             "yt_dlp_path": yt_dlp_bin,
             "ffmpeg_available": bool(ffmpeg_bin),
-            "default_dir": os.path.expanduser("~/Downloads"),
+            "default_dir": expand_user_path("~/Downloads"),
+            "platform": sys.platform,
         }
     )
 
@@ -429,7 +533,11 @@ def handle_probe(msg: dict[str, Any]) -> None:
             cmd,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
+            env=_child_env(),
             timeout=45,
+            **_subprocess_kwargs(),
         )
         if proc.returncode != 0:
             err_lines = [ln.strip() for ln in proc.stderr.splitlines() if ln.strip()]
@@ -483,7 +591,11 @@ def _run_yt_dlp_download(dl_id: str, cmd: list[str]) -> tuple[int, str, str, boo
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=_child_env(),
         bufsize=1,
+        **_subprocess_kwargs(),
     )
     with PROCESSES_LOCK:
         ACTIVE_PROCESSES[dl_id] = proc
@@ -563,7 +675,7 @@ def handle_download(msg: dict[str, Any]) -> None:
         send_message({"type": "error", "id": dl_id, "error": "yt-dlp não encontrado no sistema."})
         return
 
-    output_dir = os.path.expanduser(str(msg.get("outputDir") or "~/Downloads"))
+    output_dir = expand_user_path(str(msg.get("outputDir") or "~/Downloads"))
     try:
         os.makedirs(output_dir, exist_ok=True)
     except OSError as exc:
@@ -670,20 +782,59 @@ def handle_cancel(msg: dict[str, Any]) -> None:
     send_message({"type": "cancelled", "id": dl_id})
 
 
+def build_reveal_command(filepath: str, platform_name: str | None = None) -> list[str]:
+    """Build the OS-specific command to reveal a downloaded file in the system file manager."""
+    plat = platform_name or sys.platform
+    if plat == "darwin":
+        return ["open", "-R", filepath]
+    if plat == "win32":
+        return ["explorer", "/select,", os.path.normpath(filepath)]
+    parent = os.path.dirname(os.path.abspath(filepath)) or filepath
+    return ["xdg-open", parent]
+
+
+def build_open_folder_command(dirpath: str, platform_name: str | None = None) -> list[str]:
+    """Build the OS-specific command to open a directory in the system file manager."""
+    plat = platform_name or sys.platform
+    if plat == "darwin":
+        return ["open", dirpath]
+    if plat == "win32":
+        return ["explorer", os.path.normpath(dirpath)]
+    return ["xdg-open", dirpath]
+
+
 def handle_reveal(msg: dict[str, Any]) -> None:
     filepath = msg.get("filepath")
     if isinstance(filepath, str) and filepath and os.path.exists(filepath):
-        subprocess.Popen(["open", "-R", filepath], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        send_message({"type": "ok", "id": msg.get("id")})
+        try:
+            subprocess.Popen(
+                build_reveal_command(filepath),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            send_message({"type": "ok", "id": msg.get("id")})
+        except OSError as exc:
+            send_message(
+                {"type": "error", "id": msg.get("id"), "error": f"Falha ao abrir gerenciador de arquivos: {exc}"}
+            )
     else:
         send_message({"type": "error", "id": msg.get("id"), "error": "Arquivo não encontrado no disco."})
 
 
 def handle_open_folder(msg: dict[str, Any]) -> None:
-    dirpath = os.path.expanduser(str(msg.get("path") or "~/Downloads"))
+    dirpath = expand_user_path(str(msg.get("path") or "~/Downloads"))
     if os.path.isdir(dirpath):
-        subprocess.Popen(["open", dirpath], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        send_message({"type": "ok", "id": msg.get("id")})
+        try:
+            subprocess.Popen(
+                build_open_folder_command(dirpath),
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            send_message({"type": "ok", "id": msg.get("id")})
+        except OSError as exc:
+            send_message(
+                {"type": "error", "id": msg.get("id"), "error": f"Falha ao abrir pasta: {exc}"}
+            )
     else:
         send_message({"type": "error", "id": msg.get("id"), "error": "Pasta não encontrada."})
 
@@ -707,6 +858,7 @@ def dispatch(msg: dict[str, Any]) -> None:
 
 
 def main() -> None:
+    configure_stdio_binary()
     while True:
         try:
             msg = read_message()

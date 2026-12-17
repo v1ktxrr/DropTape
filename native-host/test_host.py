@@ -170,6 +170,57 @@ class DropTapeHostTests(unittest.TestCase):
         self.assertTrue(resp["yt_dlp_available"])
         self.assertTrue(resp["ffmpeg_available"])
         self.assertTrue(bool(resp["yt_dlp_version"]))
+        self.assertEqual(resp["platform"], sys.platform)
+        self.assertTrue(bool(resp["default_dir"]))
+
+    def test_extra_paths_per_os(self):
+        mac_paths = droptape_host.get_extra_paths("darwin", {})
+        self.assertIn("/opt/homebrew/bin", mac_paths)
+        self.assertIn("/usr/local/bin", mac_paths)
+
+        win_env = {
+            "LOCALAPPDATA": r"C:\Users\Victor\AppData\Local",
+            "USERPROFILE": r"C:\Users\Victor",
+            "ProgramData": r"C:\ProgramData",
+        }
+        win_paths = droptape_host.get_extra_paths("win32", win_env)
+        self.assertIn(os.path.join(win_env["LOCALAPPDATA"], "Microsoft", "WinGet", "Links"), win_paths)
+        self.assertIn(os.path.join(win_env["USERPROFILE"], "scoop", "shims"), win_paths)
+        self.assertIn(os.path.join(win_env["ProgramData"], "chocolatey", "bin"), win_paths)
+
+        linux_paths = droptape_host.get_extra_paths("linux", {})
+        self.assertIn("/usr/local/bin", linux_paths)
+        self.assertIn("/snap/bin", linux_paths)
+
+    def test_reveal_and_open_folder_commands_per_os(self):
+        self.assertEqual(
+            droptape_host.build_reveal_command("/tmp/video.mp4", "darwin"),
+            ["open", "-R", "/tmp/video.mp4"],
+        )
+        self.assertEqual(
+            droptape_host.build_open_folder_command("/tmp", "darwin"),
+            ["open", "/tmp"],
+        )
+
+        win_file = r"C:\Users\Victor\Downloads\meu video.mp4"
+        self.assertEqual(
+            droptape_host.build_reveal_command(win_file, "win32"),
+            ["explorer", "/select,", os.path.normpath(win_file)],
+        )
+        win_dir = r"C:\Users\Victor\Downloads"
+        self.assertEqual(
+            droptape_host.build_open_folder_command(win_dir, "win32"),
+            ["explorer", os.path.normpath(win_dir)],
+        )
+
+        self.assertEqual(
+            droptape_host.build_reveal_command("/home/victor/Downloads/clip.mp4", "linux"),
+            ["xdg-open", "/home/victor/Downloads"],
+        )
+        self.assertEqual(
+            droptape_host.build_open_folder_command("/home/victor/Downloads", "linux"),
+            ["xdg-open", "/home/victor/Downloads"],
+        )
 
 
 if __name__ == "__main__":

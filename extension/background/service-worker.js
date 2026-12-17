@@ -308,7 +308,8 @@ async function handleHostMessage(msg) {
         yt_dlp_available: msg.yt_dlp_available,
         yt_dlp_version: msg.yt_dlp_version,
         ffmpeg_available: msg.ffmpeg_available,
-        default_dir: msg.default_dir
+        default_dir: msg.default_dir,
+        platform: msg.platform || null
       }
     };
     const resolver = pendingProbes.get(msg.id);
@@ -444,7 +445,9 @@ async function processQueue() {
         const failed = {
           ...latest.queue[idx],
           status: "error",
-          error: hostState.lastError || "Host nativo não conectado. Execute ./install.sh.",
+          error:
+            hostState.lastError ||
+            "Host nativo não conectado. Execute o instalador do DropTape (./install.sh no Mac/Linux ou install.bat no Windows).",
           finishedAt: Date.now()
         };
         latest.queue.splice(idx, 1);
@@ -558,19 +561,31 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   });
 });
 
+async function getPlatformOs() {
+  if (!chrome.runtime?.getPlatformInfo) return "";
+  try {
+    const info = await chrome.runtime.getPlatformInfo();
+    return info?.os || "";
+  } catch {
+    return "";
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     try {
       if (msg?.type === "GET_INIT") {
         const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        const [state, tabInfo, ping] = await Promise.all([
+        const [state, tabInfo, ping, platformOs] = await Promise.all([
           getState(),
           scanActiveTab(tab),
-          pingHost()
+          pingHost(),
+          getPlatformOs()
         ]);
         sendResponse({
           ok: true,
           extensionId: chrome.runtime.id,
+          platformOs,
           ...state,
           host: ping.host || hostState,
           tab: tabInfo

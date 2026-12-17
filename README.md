@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/docs/droptape-banner.png" alt="DropTape — Free Video, Audio and Photo Downloader for iPhone and Mac" width="100%" />
+<img src="assets/docs/droptape-banner.png" alt="DropTape — Free Video, Audio and Photo Downloader for iPhone, Mac, Windows and Linux" width="100%" />
 
 <p>
   <strong>🇺🇸 English</strong> &nbsp;|&nbsp; <a href="./README.pt-BR.md">🇧🇷 Leia em Português (Brasil)</a>
@@ -10,14 +10,14 @@
   <a href="https://github.com/v1ktxrr/DropTape/releases/latest">
     <img src="https://img.shields.io/badge/Release-v1.1.0-FF2480?style=for-the-badge" alt="Release v1.1.0" />
   </a>
-  <img src="https://img.shields.io/badge/Platforms-iPhone%20(iOS)%20%26%20Mac%20(macOS)-00F0FF?style=for-the-badge" alt="Platforms: iPhone (iOS) and Mac (macOS)" />
+  <img src="https://img.shields.io/badge/Platforms-iPhone%20%C2%B7%20Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-00F0FF?style=for-the-badge" alt="Platforms: iPhone, Mac, Windows and Linux" />
   <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-00E5A0?style=for-the-badge" alt="MIT License" />
   </a>
   <img src="https://img.shields.io/badge/Engine-yt--dlp%20%2B%20FFmpeg-FF6600?style=for-the-badge" alt="Powered by yt-dlp and FFmpeg" />
 </p>
 
-<h1>DropTape — Free Video, Audio &amp; Photo Downloader for iPhone and Mac</h1>
+<h1>DropTape — Free Video, Audio &amp; Photo Downloader for iPhone, Mac, Windows &amp; Linux</h1>
 
 <p>
   Save videos, Reels, photo carousels, and MP3/M4A audio from <strong>YouTube, Instagram, TikTok, X (Twitter), Facebook, Reddit, and 1,000+ websites</strong>.<br />
@@ -29,7 +29,7 @@
   &nbsp;&bull;&nbsp;
   <a href="https://www.icloud.com/shortcuts/c0281353cdfe4487aee1ec6056aac60a"><strong>🇧🇷 Atalho iPhone (PT-BR)</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="#-mac-tutorial-chrome-brave-arc-edge"><strong>💻 Install on Mac</strong></a>
+  <a href="#-desktop-tutorial-mac-windows-linux"><strong>💻 Install on Mac / Windows / Linux</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ v1.1.0 Release</strong></a>
 </p>
@@ -42,12 +42,12 @@
 
 Most online video downloaders are full of pop-up ads, fake download buttons, quality caps, or watermarks — and many send your links to unknown third-party servers.
 
-**DropTape runs 100% locally on your iPhone or Mac** using [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) and [`FFmpeg`](https://ffmpeg.org/):
+**DropTape runs 100% locally on your iPhone, Mac, Windows, or Linux PC** using [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) and [`FFmpeg`](https://ffmpeg.org/):
 
 - **Apple Photos & QuickTime Ready:** Automatically converts incompatible codecs (`VP9`, `AV1`, `Opus`, or `hev1` HEVC) into clean **H.264 / HEVC (`hvc1`) + AAC `.mp4`** files so every video opens and plays smoothly in **Apple Photos**, **QuickTime Player**, and video editors like Premiere, Final Cut, and CapCut.
 - **No Watermarks & High Quality:** Downloads up to **4K / 1080p** video, photo carousels, or clean **MP3 / M4A** audio.
 - **Silent Fast-Paths on iPhone:** X (Twitter), TikTok, and Reddit download quietly in the background directly from the Share Sheet without switching apps.
-- **Private & Logged-In Content Support:** Use your browser session on Mac (or an optional `cookies.txt` on iPhone) when a post requires an account.
+- **Private & Logged-In Content Support:** Use your browser session on Desktop (or an optional `cookies.txt` on iPhone) when a post requires an account.
 
 ---
 
@@ -61,7 +61,7 @@ Most online video downloaders are full of pop-up ads, fake download buttons, qua
 | **X (Twitter)** | ✅ | ✅ | ✅ | Videos & photos; silent background download on iPhone |
 | **Facebook** | ✅ | ✅ | ✅ | Reels, videos & public photos |
 | **Reddit** | ✅ | — | ✅ | Videos with audio merged; silent background download on iPhone |
-| **1,000+ Websites** | ✅ | — | ✅ | Powered by `yt-dlp` + universal browser stream sniffer on Mac (HLS/DASH/MP4) |
+| **1,000+ Websites** | ✅ | — | ✅ | Powered by `yt-dlp` + universal browser stream sniffer on Desktop (HLS/DASH/MP4) |
 
 ---
 
@@ -122,20 +122,19 @@ Use DropTape directly from the iOS **Share** button inside YouTube, Instagram, T
 
 ---
 
-## 💻 Mac Tutorial (Chrome, Brave, Arc, Edge)
+## 💻 Desktop Tutorial (Mac, Windows, Linux)
 
-> **Platform note:** The desktop extension and native installer currently support **macOS** (Apple Silicon & Intel). Windows and Linux are not supported in `v1.1.0`.
+Works on **Google Chrome, Brave, Edge, Arc, Chromium, Vivaldi, and Opera** across **macOS** (Apple Silicon & Intel), **Windows 10/11**, and **Linux**.
 
-### Step 1: Download DropTape for Mac
+### Step 1: Download DropTape
 
-1. Go to **[GitHub Releases (Latest)](https://github.com/v1ktxrr/DropTape/releases/latest)** and download **`DropTape-Mac-v1.1.0.zip`**.
-2. Double-click the `.zip` file to extract it, then move the **`DropTape`** folder to a permanent location (for example, `Documents/DropTape`). **Do not delete this folder** — your browser loads the extension directly from it.
+1. Clone this repository or download the source `.zip` from **[GitHub Releases (Latest)](https://github.com/v1ktxrr/DropTape/releases/latest)** and extract it.
+2. Move the **`DropTape`** folder to a permanent location (for example, `Documents/DropTape`). **Do not delete this folder** — your browser loads the extension directly from it.
 
-### Step 2: Install `yt-dlp` and `FFmpeg` (One-Time Setup)
+### Step 2: Install Dependencies (`Python 3`, `yt-dlp`, and `FFmpeg`) — One-Time Setup
 
-Open the **Terminal** app on your Mac (`Cmd + Space` → type `Terminal` → press `Enter`).
-
-If you already have [Homebrew](https://brew.sh/), run:
+#### macOS (Homebrew)
+Open **Terminal** (`Cmd + Space` → `Terminal`) and run:
 
 ```bash
 brew install yt-dlp ffmpeg
@@ -158,31 +157,58 @@ brew install yt-dlp ffmpeg
 
 </details>
 
+#### Windows 10 / 11 (`winget`)
+Open **PowerShell** or **Windows Terminal** and run:
+
+```powershell
+winget install Python.Python.3.12 yt-dlp.yt-dlp Gyan.FFmpeg
+```
+
+*(Restart your terminal after installing so `python`, `yt-dlp`, and `ffmpeg` are picked up on `PATH`.)*
+
+#### Linux (Debian/Ubuntu, Fedora, Arch)
+Make sure `python3`, `yt-dlp`, and `ffmpeg` are installed:
+
+```bash
+# Ubuntu / Debian
+sudo apt update && sudo apt install -y python3 yt-dlp ffmpeg
+
+# Fedora
+sudo dnf install -y python3 yt-dlp ffmpeg
+
+# Arch Linux
+sudo pacman -S python yt-dlp ffmpeg
+```
+
+*(If your distro packages an older `yt-dlp`, you can install the latest version with `pipx install yt-dlp` or `python3 -m pip install --user -U yt-dlp`.)*
+
 ### Step 3: Load the Extension in Your Browser
 
-1. Open **`chrome://extensions`** in Google Chrome (or `brave://extensions`, `edge://extensions`, or Arc's extensions page).
+1. Open **`chrome://extensions`** in Google Chrome (or `brave://extensions`, `edge://extensions`, `vivaldi://extensions`, or Arc's extensions page).
 2. Turn on **Developer mode** (toggle in the top-right corner).
 3. Click **Load unpacked** and select the **`extension/`** folder inside your `DropTape` folder.
 4. Pin **DropTape** to your browser toolbar so it's always one click away.
 
-### Step 4: Connect the Local Engine (`./install.sh`)
+### Step 4: Connect the Local Engine
 
-In **Terminal**, navigate to your `DropTape` folder (tip: type `cd ` with a space after it, drag the `DropTape` folder into the Terminal window, and press `Enter`), then run:
+- **macOS & Linux:** In Terminal, `cd` into your `DropTape` folder and run:
 
-```bash
-./install.sh
-```
+  ```bash
+  ./install.sh
+  ```
 
-That's it! The script automatically detects your DropTape extension ID across Chrome, Brave, Arc, Edge, and Chromium, installs the native messaging host into `~/.droptape/`, and never leaves any background server running.
+- **Windows:** Double-click **`install.bat`** inside the `DropTape` folder (or run `.\install.bat` in PowerShell / Command Prompt).
 
-### How to Use DropTape on Mac
+That's it! The installer automatically detects your DropTape extension ID across supported Chromium browsers, registers the native messaging host (`~/.droptape/`), and never leaves any background server running.
+
+### How to Use DropTape on Desktop
 
 - **Download from any supported page:** Open the video, click the **DropTape** icon in your toolbar, pick a preset (**Máxima**, **1080p Edit**, **720p Leve**, or **Só áudio**), and click **Baixar vídeo**.
 - **Logged-in or private videos:** Keep **Usar sessão do navegador** turned on (automatically enabled for Instagram, Facebook, X, TikTok, and LinkedIn).
 - **Embedded players & streams:** If a website hides its video inside a custom player, DropTape detects `.m3u8` (HLS), `.mpd` (DASH), and `.mp4` streams under **Mídias detectadas na aba** — click any stream to download it.
 - **Right-click shortcut:** Right-click any page, link, or video and pick **Baixar com DropTape (Máxima)** or **Baixar áudio MP3 com DropTape**.
 
-To uninstall the native host cleanly at any time, run `./uninstall.sh` inside the `DropTape` folder.
+To uninstall the native host cleanly at any time, run `./uninstall.sh` (macOS/Linux) or `uninstall.bat` (Windows) inside the `DropTape` folder.
 
 ---
 
@@ -191,7 +217,7 @@ To uninstall the native host cleanly at any time, run `./uninstall.sh` inside th
 <details>
 <summary><strong>Is DropTape safe and private?</strong></summary>
 
-Yes. DropTape has no analytics, no telemetry, no remote backend, and no ads. All downloads and video conversions run directly on your own iPhone (`a-Shell mini` + `yt-dlp`) or Mac (`yt-dlp` + `FFmpeg`). Browser cookies are only exported temporarily with `0600` permissions when you enable session cookies and are deleted right after the download finishes.
+Yes. DropTape has no analytics, no telemetry, no remote backend, and no ads. All downloads and video conversions run directly on your own iPhone (`a-Shell mini` + `yt-dlp`) or computer (`yt-dlp` + `FFmpeg`). Browser cookies are only exported temporarily with `0600` permissions (on POSIX) when you enable session cookies and are deleted right after the download finishes.
 
 </details>
 
@@ -208,13 +234,15 @@ Many sites serve `VP9`, `AV1`, `Opus`, or `hev1`-tagged HEVC streams inside `.mp
 Platforms regularly change their video players. Updating `yt-dlp` usually fixes it immediately:
 - **On iPhone:** Run DropTape and select **`⚙️ More options...` → `🛠️ Update engine (yt-dlp)`** (or **`🔄 Check for updates`**).
 - **On Mac:** Run `brew upgrade yt-dlp` in Terminal.
+- **On Windows:** Run `winget upgrade yt-dlp.yt-dlp` in PowerShell.
+- **On Linux:** Run `yt-dlp -U` (or upgrade via `apt` / `pipx`).
 
 </details>
 
 <details>
 <summary><strong>Does it work on Windows, Linux, or support Instagram Stories?</strong></summary>
 
-- **Windows & Linux:** Not supported in `v1.1.0` (the native installer currently targets macOS browser paths).
+- **Windows & Linux:** Yes! Both Windows (via `install.bat` / `install.ps1`) and Linux (via `./install.sh`) are supported for Chrome, Brave, Edge, Chromium, Vivaldi, Arc, and Opera.
 - **Instagram Stories:** Planned for a future `v2` release.
 
 </details>
@@ -234,8 +262,12 @@ DropTape/
 ├── assets/brand/    # Official pixel-art icons and logos
 ├── brand/           # Offline interactive brandbook (brand/brandbook.html)
 ├── DESIGN.md        # Arcade Tape Deck design tokens & specs
-├── install.sh       # Auto-detecting macOS Native Messaging installer
-└── uninstall.sh     # Native Messaging uninstaller
+├── install.sh       # Auto-detecting Native Messaging installer (macOS & Linux)
+├── uninstall.sh     # Native Messaging uninstaller (macOS & Linux)
+├── install.bat      # Windows installer launcher (calls install.ps1)
+├── install.ps1      # Auto-detecting Windows Native Messaging installer
+├── uninstall.bat    # Windows uninstaller launcher
+└── uninstall.ps1    # Windows Native Messaging & Registry uninstaller
 ```
 
 Build a custom-named iOS shortcut on macOS:
