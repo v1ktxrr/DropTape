@@ -1,0 +1,265 @@
+<div align="center">
+
+<img src="assets/docs/droptape-banner.png" alt="DropTape — Free Video, Audio and Photo Downloader for iPhone and Mac" width="100%" />
+
+<p>
+  <strong>🇺🇸 English</strong> &nbsp;|&nbsp; <a href="./README.pt-BR.md">🇧🇷 Leia em Português (Brasil)</a>
+</p>
+
+<p>
+  <a href="https://github.com/v1ktxrr/DropTape/releases/latest">
+    <img src="https://img.shields.io/badge/Release-v1.0.0-FF2480?style=for-the-badge" alt="Release v1.0.0" />
+  </a>
+  <img src="https://img.shields.io/badge/Platforms-iPhone%20(iOS)%20%26%20Mac%20(macOS)-00F0FF?style=for-the-badge" alt="Platforms: iPhone (iOS) and Mac (macOS)" />
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-00E5A0?style=for-the-badge" alt="MIT License" />
+  </a>
+  <img src="https://img.shields.io/badge/Engine-yt--dlp%20%2B%20FFmpeg-FF6600?style=for-the-badge" alt="Powered by yt-dlp and FFmpeg" />
+</p>
+
+<h1>DropTape — Free Video, Audio &amp; Photo Downloader for iPhone and Mac</h1>
+
+<p>
+  Save videos, Reels, photo carousels, and MP3/M4A audio from <strong>YouTube, Instagram, TikTok, X (Twitter), Facebook, Reddit, and 1,000+ websites</strong>.<br />
+  <strong>Zero ads. Zero watermarks. Zero shady websites. 100% local on your device.</strong>
+</p>
+
+<p>
+  <a href="#-iphone-tutorial-no-computer-needed"><strong>📱 Install on iPhone</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="#-mac-tutorial-chrome-brave-arc-edge"><strong>💻 Install on Mac</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Download v1.0.0 Release</strong></a>
+</p>
+
+</div>
+
+---
+
+## Why DropTape?
+
+Most online video downloaders are full of pop-up ads, fake download buttons, quality caps, or watermarks — and many send your links to unknown third-party servers.
+
+**DropTape runs 100% locally on your iPhone or Mac** using [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) and [`FFmpeg`](https://ffmpeg.org/):
+
+- **Apple Photos & QuickTime Ready:** Automatically converts incompatible codecs (`VP9`, `AV1`, `Opus`, or `hev1` HEVC) into clean **H.264 / HEVC (`hvc1`) + AAC `.mp4`** files so every video opens and plays smoothly in **Apple Photos**, **QuickTime Player**, and video editors like Premiere, Final Cut, and CapCut.
+- **No Watermarks & High Quality:** Downloads up to **4K / 1080p** video, photo carousels, or clean **MP3 / M4A** audio.
+- **Silent Fast-Paths on iPhone:** X (Twitter), TikTok, and Reddit download quietly in the background directly from the Share Sheet without switching apps.
+- **Private & Logged-In Content Support:** Use your browser session on Mac (or an optional `cookies.txt` on iPhone) when a post requires an account.
+
+---
+
+## Supported Platforms
+
+| Platform | Videos & Reels | Photos & Carousels | Audio (MP3 / M4A) | Notes |
+|---|:---:|:---:|:---:|---|
+| **YouTube** | ✅ | — | ✅ | Up to 4K / 1080p + JavaScript challenge support |
+| **Instagram** | ✅ | ✅ | ✅ | Reels, posts & mixed carousels *(Stories planned for v2)* |
+| **TikTok** | ✅ | ✅ | ✅ | Videos & slideshows; silent background download on iPhone |
+| **X (Twitter)** | ✅ | ✅ | ✅ | Videos & photos; silent background download on iPhone |
+| **Facebook** | ✅ | ✅ | ✅ | Reels, videos & public photos |
+| **Reddit** | ✅ | — | ✅ | Videos with audio merged; silent background download on iPhone |
+| **1,000+ Websites** | ✅ | — | ✅ | Powered by `yt-dlp` + universal browser stream sniffer on Mac (HLS/DASH/MP4) |
+
+---
+
+## Preview
+
+<div align="center">
+  <img src="assets/docs/extension-popup-preview.png" alt="DropTape Chrome Extension Popup Preview" width="420" />
+</div>
+
+DropTape uses the **Arcade Tape Deck** pixel-art synthwave design system. You can inspect the design tokens in [DESIGN.md](./DESIGN.md) or open [brand/brandbook.html](./brand/brandbook.html) locally in your browser.
+
+---
+
+## 📱 iPhone Tutorial (No Computer Needed)
+
+Use DropTape directly from the iOS **Share** button inside YouTube, Instagram, TikTok, X, Facebook, Reddit, or Safari.
+
+> **Coming soon:** A 1-tap iCloud Shortcuts link will be added right here shortly. For now, you can install the signed `.shortcut` file directly on your iPhone in under 2 minutes.
+
+### What You Need (Both Free)
+
+1. The built-in Apple **Shortcuts** app (already installed on iPhone).
+2. **[a-Shell mini](https://apps.apple.com/app/a-shell-mini/id1543537943)** from the App Store (free, open-source local terminal that runs `yt-dlp` and `FFmpeg` offline inside your iPhone).
+
+### Step-by-Step Setup
+
+1. **Install and initialize `a-Shell mini`:**
+   - Download **[a-Shell mini](https://apps.apple.com/app/a-shell-mini/id1543537943)** from the App Store.
+   - Open it **once** and wait a few seconds so iOS creates its local workspace folder, then close it.
+2. **Download and add the DropTape Shortcut:**
+   - On your iPhone in Safari, go to **[GitHub Releases (Latest)](https://github.com/v1ktxrr/DropTape/releases/latest)** and tap **`DropTape.shortcut`** to download it.
+   - Tap the downloaded file in Safari's downloads bar (or open the **Files** app → **Downloads** → tap `DropTape.shortcut`).
+   - Tap **Add Shortcut**.
+3. **First-time engine setup (one-time only):**
+   - Open the **Shortcuts** app and tap **DropTape** (or share any video link to DropTape).
+   - Choose **`Atualizar motor (yt-dlp)`** on your first run so it automatically installs `yt-dlp` and its helper packages inside `a-Shell mini`.
+   - Whenever iOS asks for permission (saving to **Photos**, accessing **Files**, or returning to **Shortcuts**), tap **Always Allow**.
+
+### How to Use DropTape on iPhone
+
+- **From any app (Recommended):** Tap the **Share** button → scroll down and tap **DropTape** → pick what you want:
+  - `Melhor qualidade (Vídeo / Foto)` — Best available quality + photos/carousels
+  - `Vídeo — 1080p` — Crisp Full HD MP4
+  - `Vídeo — 720p` — Smaller file size
+  - `Só Áudio — M4A` — Native Apple AAC audio
+  - `Só Áudio — MP3` — Universal MP3 audio
+  - `Atualizar motor (yt-dlp)` — Updates the download engine whenever sites change
+- **From a copied link:** Copy any URL, open the **Shortcuts** app, and tap **DropTape** — it automatically reads your clipboard.
+
+### Where Are Files Saved on iPhone?
+
+- **Videos, Reels, Photos & Carousels:** Saved straight to your **Apple Photos** library.
+- **Audio (`M4A` / `MP3`):** Opens the **Files** picker so you can save to iCloud Drive or **On My iPhone**.
+
+<details>
+<summary><strong>Optional: Downloading private Instagram or Facebook posts on iPhone (+ WhatsApp note)</strong></summary>
+
+- **Restricted / logged-in Instagram or Facebook links:** Export your browser cookies in Netscape format (`cookies.txt`) and save the file at **`Files → On My iPhone → a-Shell mini → cookies.txt`**. DropTape detects it automatically.
+- **WhatsApp Status:** Not supported on iOS because WhatsApp does not generate shareable URLs for Status updates and iOS blocks external apps from reading WhatsApp's private container.
+
+</details>
+
+---
+
+## 💻 Mac Tutorial (Chrome, Brave, Arc, Edge)
+
+> **Platform note:** The desktop extension and native installer currently support **macOS** (Apple Silicon & Intel). Windows and Linux are not supported in `v1.0.0`.
+
+### Step 1: Download DropTape for Mac
+
+1. Go to **[GitHub Releases (Latest)](https://github.com/v1ktxrr/DropTape/releases/latest)** and download **`DropTape-Mac-v1.0.0.zip`**.
+2. Double-click the `.zip` file to extract it, then move the **`DropTape`** folder to a permanent location (for example, `Documents/DropTape`). **Do not delete this folder** — your browser loads the extension directly from it.
+
+### Step 2: Install `yt-dlp` and `FFmpeg` (One-Time Setup)
+
+Open the **Terminal** app on your Mac (`Cmd + Space` → type `Terminal` → press `Enter`).
+
+If you already have [Homebrew](https://brew.sh/), run:
+
+```bash
+brew install yt-dlp ffmpeg
+```
+
+<details>
+<summary>Don't have Homebrew yet? Click here for the 1-line install command</summary>
+
+Paste this in Terminal, press `Enter`, and follow the on-screen prompts (macOS password won't show characters as you type):
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+Then run:
+
+```bash
+brew install yt-dlp ffmpeg
+```
+
+</details>
+
+### Step 3: Load the Extension in Your Browser
+
+1. Open **`chrome://extensions`** in Google Chrome (or `brave://extensions`, `edge://extensions`, or Arc's extensions page).
+2. Turn on **Developer mode** (toggle in the top-right corner).
+3. Click **Load unpacked** and select the **`extension/`** folder inside your `DropTape` folder.
+4. Pin **DropTape** to your browser toolbar so it's always one click away.
+
+### Step 4: Connect the Local Engine (`./install.sh`)
+
+In **Terminal**, navigate to your `DropTape` folder (tip: type `cd ` with a space after it, drag the `DropTape` folder into the Terminal window, and press `Enter`), then run:
+
+```bash
+./install.sh
+```
+
+That's it! The script automatically detects your DropTape extension ID across Chrome, Brave, Arc, Edge, and Chromium, installs the native messaging host into `~/.droptape/`, and never leaves any background server running.
+
+### How to Use DropTape on Mac
+
+- **Download from any supported page:** Open the video, click the **DropTape** icon in your toolbar, pick a preset (**Máxima**, **1080p Edit**, **720p Leve**, or **Só áudio**), and click **Baixar vídeo**.
+- **Logged-in or private videos:** Keep **Usar sessão do navegador** turned on (automatically enabled for Instagram, Facebook, X, TikTok, and LinkedIn).
+- **Embedded players & streams:** If a website hides its video inside a custom player, DropTape detects `.m3u8` (HLS), `.mpd` (DASH), and `.mp4` streams under **Mídias detectadas na aba** — click any stream to download it.
+- **Right-click shortcut:** Right-click any page, link, or video and pick **Baixar com DropTape (Máxima)** or **Baixar áudio MP3 com DropTape**.
+
+To uninstall the native host cleanly at any time, run `./uninstall.sh` inside the `DropTape` folder.
+
+---
+
+## FAQ & Troubleshooting
+
+<details>
+<summary><strong>Is DropTape safe and private?</strong></summary>
+
+Yes. DropTape has no analytics, no telemetry, no remote backend, and no ads. All downloads and video conversions run directly on your own iPhone (`a-Shell mini` + `yt-dlp`) or Mac (`yt-dlp` + `FFmpeg`). Browser cookies are only exported temporarily with `0600` permissions when you enable session cookies and are deleted right after the download finishes.
+
+</details>
+
+<details>
+<summary><strong>Why do downloaded Instagram or YouTube videos always play in QuickTime and Apple Photos?</strong></summary>
+
+Many sites serve `VP9`, `AV1`, `Opus`, or `hev1`-tagged HEVC streams inside `.mp4` containers that Apple Photos and QuickTime cannot play natively. DropTape inspects the downloaded file with `ffprobe` and automatically converts only incompatible tracks into standard H.264/HEVC (`hvc1`) + AAC with `faststart`, leaving already-compatible files untouched.
+
+</details>
+
+<details>
+<summary><strong>A website stopped working after an update. What should I do?</strong></summary>
+
+Platforms regularly change their video players. Updating `yt-dlp` usually fixes it immediately:
+- **On iPhone:** Run DropTape and select **`Atualizar motor (yt-dlp)`**.
+- **On Mac:** Run `brew upgrade yt-dlp` in Terminal.
+
+</details>
+
+<details>
+<summary><strong>Does it work on Windows, Linux, or support Instagram Stories?</strong></summary>
+
+- **Windows & Linux:** Not supported in `v1.0.0` (the native installer currently targets macOS browser paths).
+- **Instagram Stories:** Planned for a future `v2` release.
+
+</details>
+
+---
+
+## For Developers
+
+<details>
+<summary>Repository structure, custom shortcut builds &amp; running tests</summary>
+
+```text
+DropTape/
+├── extension/       # Chrome MV3 extension (popup, background worker, media sniffer)
+├── native-host/     # Python Native Messaging host (com.droptape.host) + unit tests
+├── ios-shortcut/    # Apple Shortcuts builder (build_shortcut.py), iOS Python engine & tests
+├── assets/brand/    # Official pixel-art icons and logos
+├── brand/           # Offline interactive brandbook (brand/brandbook.html)
+├── DESIGN.md        # Arcade Tape Deck design tokens & specs
+├── install.sh       # Auto-detecting macOS Native Messaging installer
+└── uninstall.sh     # Native Messaging uninstaller
+```
+
+Build a custom-named iOS shortcut on macOS:
+
+```bash
+python3 ios-shortcut/scripts/build_shortcut.py --name MyDownloader
+```
+
+Run all test suites and syntax checks:
+
+```bash
+python3 -m unittest discover -s ios-shortcut/tests -v
+python3 -m unittest discover -s native-host -p "test_*.py" -v
+node --check extension/background/service-worker.js extension/content/detector.js extension/popup/popup.js
+```
+
+</details>
+
+---
+
+## Disclaimer & License
+
+DropTape is intended solely for personal use, archiving your own media, or downloading content you have permission to save. You are responsible for complying with the terms of service and copyright laws applicable to the platforms and content you access.
+
+Released under the [MIT License](./LICENSE) &bull; Built by [@v1ktxrr](https://github.com/v1ktxrr).

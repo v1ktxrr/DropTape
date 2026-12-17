@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DropTape</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="capture-strip" id="captureStrip">
+      <div class="strip-top">
+        <div class="brand">
+          <img src="../assets/icons/icon-48.png" alt="DropTape" class="brand-icon" width="24" height="24" />
+          <span class="brand-name">Drop<span class="brand-accent">Tape</span></span>
+        </div>
+        <div class="strip-status">
+          <span class="stream-pill" id="streamCountPill" hidden></span>
+          <button type="button" class="engine-pill" id="engineStatusPill" title="Verificar conexão com yt-dlp">
+            <span class="engine-dot" id="engineDot"></span>
+            <span id="engineStatusText">Conectando...</span>
+          </button>
+        </div>
+      </div>
+      <div class="strip-progress" aria-hidden="true">
+        <div class="strip-progress-fill" id="stripProgressFill"></div>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Navegação do DropTape">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="capture" id="tabBtnCapture">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Capturar</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="queue" id="tabBtnQueue">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="8" y1="6" x2="21" y2="6" />
+          <line x1="8" y1="12" x2="21" y2="12" />
+          <line x1="8" y1="18" x2="21" y2="18" />
+          <line x1="3" y1="6" x2="3.01" y2="6" />
+          <line x1="3" y1="12" x2="3.01" y2="12" />
+          <line x1="3" y1="18" x2="3.01" y2="18" />
+        </svg>
+        <span>Fila</span>
+        <span class="tab-badge mono" id="queueBadge" hidden>0</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="settings" id="tabBtnSettings">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+
+    <main class="main">
+      <!-- SETUP BANNER -->
+      <section class="setup-banner" id="setupBanner" hidden>
+        <div class="setup-head">
+          <svg class="icon icon-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <div>
+            <strong>Conecte o motor local do yt-dlp</strong>
+            <p id="setupBannerDesc">Execute o instalador automático na pasta do projeto:</p>
+          </div>
+        </div>
+        <div class="cmd-row">
+          <code class="cmd-code mono" id="installCmdPreview">./install.sh</code>
+          <button type="button" class="btn-secondary btn-sm" id="copyInstallCmdBtn">Copiar</button>
+        </div>
+      </section>
+
+      <!-- TAB: CAPTURAR -->
+      <section class="panel active" id="panelCapture" role="tabpanel" aria-labelledby="tabBtnCapture">
+        <div class="field-group">
+          <div class="field-label-row">
+            <label for="urlInput">Endereço do vídeo ou página</label>
+            <span class="platform-tag" id="platformTag">Web</span>
+          </div>
+          <div class="url-row">
+            <input type="url" id="urlInput" class="input" placeholder="https://www.youtube.com/watch?v=..." spellcheck="false" autocomplete="off" />
+            <button type="button" class="btn-secondary" id="probeBtn" title="Consultar título e resoluções disponíveis">
+              Analisar
+            </button>
+          </div>
+        </div>
+
+        <div class="probe-card" id="probeCard" hidden>
+          <div class="probe-skeleton" id="probeSkeleton" hidden>
+            <div class="skel-thumb"></div>
+            <div class="skel-lines">
+              <div class="skel-line w-80"></div>
+              <div class="skel-line w-50"></div>
+            </div>
+          </div>
+          <div class="probe-content" id="probeContent" hidden>
+            <img id="probeThumb" class="probe-thumb" alt="" />
+            <div class="probe-meta">
+              <div class="probe-title" id="probeTitle"></div>
+              <div class="probe-sub">
+                <span id="probeUploader"></span>
+                <span class="mono" id="probeDuration"></span>
+              </div>
+              <div class="res-chips" id="probeResolutions"></div>
+            </div>
+          </div>
+          <div class="probe-error" id="probeError" hidden></div>
+        </div>
+
+        <div class="detected-section" id="detectedSection" hidden>
+          <div class="section-header">
+            <span>Mídias detectadas na aba</span>
+            <button type="button" class="link-btn" id="usePageUrlBtn" hidden>Voltar ao link da página</button>
+          </div>
+          <ul class="detected-list" id="detectedList"></ul>
+        </div>
+
+        <div class="field-group">
+          <label>Qualidade e formato</label>
+          <div class="preset-grid" id="presetGrid">
+            <button type="button" class="preset-btn active" data-preset="max">
+              <span class="preset-title">Máxima</span>
+              <span class="preset-desc">Melhor vídeo + áudio</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="edit_1080">
+              <span class="preset-title">1080p Edit</span>
+              <span class="preset-desc">H.264 + AAC p/ editor</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="720">
+              <span class="preset-title">720p Leve</span>
+              <span class="preset-desc">Arquivo compacto</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset="audio">
+              <span class="preset-title">Só áudio</span>
+              <span class="preset-desc" id="audioPresetDesc">MP3 alta qualidade</span>
+            </button>
+          </div>
+        </div>
+
+        <label class="toggle-row" for="cookiesToggle">
+          <span class="toggle-copy">
+            <strong>Usar sessão do navegador</strong>
+            <small>Envia cookies da aba para vídeos privados ou logados</small>
+          </span>
+          <input type="checkbox" id="cookiesToggle" class="switch" />
+        </label>
+
+        <div class="cta-area">
+          <button type="button" class="btn-primary" id="downloadBtn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span id="downloadBtnLabel">Baixar vídeo</span>
+          </button>
+          <p class="feedback-line" id="captureFeedback" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <!-- TAB: FILA -->
+      <section class="panel" id="panelQueue" role="tabpanel" aria-labelledby="tabBtnQueue" hidden>
+        <div class="queue-section" id="activeQueueSection">
+          <div class="section-header">
+            <span>Em andamento</span>
+          </div>
+          <ul class="item-list" id="activeQueueList"></ul>
+          <div class="empty-state" id="emptyActiveQueue">
+            Nenhum download ativo no momento. Cole um link ou abra um vídeo para capturar.
+          </div>
+        </div>
+
+        <div class="queue-section" id="historySection">
+          <div class="section-header">
+            <span>Histórico recente</span>
+            <button type="button" class="link-btn" id="clearHistoryBtn" hidden>Limpar</button>
+          </div>
+          <ul class="item-list" id="historyList"></ul>
+          <div class="empty-state" id="emptyHistory">
+            Os vídeos concluídos aparecem aqui com atalho direto para o Finder.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: AJUSTES -->
+      <section class="panel" id="panelSettings" role="tabpanel" aria-labelledby="tabBtnSettings" hidden>
+        <div class="field-group">
+          <label for="outputDirInput">Pasta de destino</label>
+          <div class="url-row">
+            <input type="text" id="outputDirInput" class="input mono" placeholder="~/Downloads" spellcheck="false" />
+            <button type="button" class="btn-secondary" id="openFolderBtn">Abrir pasta</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="field-group">
+            <label for="defaultPresetSelect">Preset padrão</label>
+            <select id="defaultPresetSelect" class="select">
+              <option value="max">Máxima</option>
+              <option value="edit_1080">1080p Edit (H.264)</option>
+              <option value="720">720p Leve</option>
+              <option value="audio">Só áudio</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="audioFormatSelect">Formato de áudio</label>
+            <select id="audioFormatSelect" class="select">
+              <option value="mp3">MP3</option>
+              <option value="m4a">M4A (AAC)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="toggle-row" for="autoCookiesToggle">
+          <span class="toggle-copy">
+            <strong>Cookies automáticos em redes sociais</strong>
+            <small>Ativa sessão no Instagram, Facebook, X, TikTok e LinkedIn</small>
+          </span>
+          <input type="checkbox" id="autoCookiesToggle" class="switch" />
+        </label>
+
+        <div class="diag-box">
+          <div class="section-header">
+            <span>Diagnóstico do motor</span>
+            <button type="button" class="link-btn" id="recheckHostBtn">Testar conexão</button>
+          </div>
+          <dl class="diag-grid">
+            <dt>yt-dlp</dt>
+            <dd class="mono" id="diagYtDlp">—</dd>
+            <dt>ffmpeg</dt>
+            <dd class="mono" id="diagFfmpeg">—</dd>
+            <dt>ID da extensão</dt>
+            <dd class="mono" id="diagExtId">—</dd>
+          </dl>
+          <div class="cmd-row">
+            <code class="cmd-code mono" id="settingsInstallCmd">./install.sh ...</code>
+            <button type="button" class="btn-secondary btn-sm" id="copySettingsCmdBtn">Copiar</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

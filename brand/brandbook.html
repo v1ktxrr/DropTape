@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DropTape — Brandbook &amp; Identidade Visual</title>
+  <link rel="icon" type="image/png" href="../assets/brand/favicon-32.png" />
+  <style>
+    @font-face {
+      font-family: "Pixelify Sans";
+      src: url("../extension/assets/fonts/PixelifySans-latin-ext.woff2") format("woff2");
+      font-weight: 500 700;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    @font-face {
+      font-family: "Pixelify Sans";
+      src: url("../extension/assets/fonts/PixelifySans-latin.woff2") format("woff2");
+      font-weight: 500 700;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    @font-face {
+      font-family: "Silkscreen";
+      src: url("../extension/assets/fonts/Silkscreen-400-latin-ext.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    @font-face {
+      font-family: "Silkscreen";
+      src: url("../extension/assets/fonts/Silkscreen-400-latin.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    @font-face {
+      font-family: "Silkscreen";
+      src: url("../extension/assets/fonts/Silkscreen-700-latin-ext.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+
+    @font-face {
+      font-family: "Silkscreen";
+      src: url("../extension/assets/fonts/Silkscreen-700-latin.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+
+    @font-face {
+      font-family: "Onest";
+      src: url("../extension/assets/fonts/Onest-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Onest";
+      src: url("../extension/assets/fonts/Onest-600.woff2") format("woff2");
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Onest";
+      src: url("../extension/assets/fonts/Onest-700.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("../extension/assets/fonts/JetBrainsMono-400.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "JetBrains Mono";
+      src: url("../extension/assets/fonts/JetBrainsMono-500.woff2") format("woff2");
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: dark;
+      --bg: #100922;
+      --bg-deck: #180E32;
+      --surface: #221349;
+      --surface-hi: #2C185C;
+      --border: #442A82;
+      --border-hi: #5F3EB0;
+      --pixel-shadow: #080414;
+      --text: #F7F2FF;
+      --text-muted: #A99AD0;
+      --orange: #FF6600;
+      --amber: #FF842E;
+      --pink: #FF2480;
+      --cyan: #00F0FF;
+      --success: #00E5A0;
+      --warning: #FFB830;
+      --error: #FF3B6B;
+      --font-display: "Pixelify Sans", "Onest", system-ui, sans-serif;
+      --font-hud: "Silkscreen", "JetBrains Mono", monospace;
+      --font-ui: "Onest", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, monospace;
+      --shadow-pixel: 3px 3px 0 var(--pixel-shadow);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(circle at 1px 1px, rgba(169, 154, 208, 0.08) 1px, transparent 0);
+      background-size: 20px 20px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .pixel-img {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-hud);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      background: var(--bg-deck);
+      color: var(--cyan);
+    }
+
+    .hud-tag.pink {
+      color: var(--pink);
+      border-color: color-mix(in srgb, var(--pink) 50%, var(--border));
+    }
+
+    .hud-tag.orange {
+      color: var(--amber);
+      border-color: color-mix(in srgb, var(--orange) 50%, var(--border));
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(24, 14, 50, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-wordmark {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    .brand-wordmark span {
+      color: var(--pink);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .nav-links a {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 140ms ease;
+    }
+
+    .nav-links a:hover {
+      color: var(--cyan);
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 2px solid var(--border);
+      background:
+        radial-gradient(ellipse 65% 55% at 50% 35%, rgba(255, 36, 128, 0.16), transparent 70%),
+        radial-gradient(ellipse 50% 45% at 62% 38%, rgba(0, 240, 255, 0.12), transparent 70%),
+        linear-gradient(180deg, #100922 0%, #180E32 100%);
+      padding: 64px 24px 72px;
+    }
+
+    .hero-grid-floor {
+      position: absolute;
+      inset: auto -20% -35% -20%;
+      height: 220px;
+      background-image:
+        linear-gradient(to right, rgba(255, 36, 128, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.22) 1px, transparent 1px);
+      background-size: 36px 26px;
+      transform: perspective(360px) rotateX(62deg);
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.9) 55%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(220px, 280px) 1fr;
+      align-items: center;
+      gap: 40px;
+    }
+
+    .hero-logo-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: var(--bg-deck);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: 6px 6px 0 var(--pixel-shadow), 0 0 32px rgba(255, 36, 128, 0.14);
+    }
+
+    .hero-logo-stage img {
+      width: 196px;
+      height: 196px;
+      filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.2));
+    }
+
+    .hero-copy h1 {
+      margin: 12px 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(40px, 6vw, 60px);
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-copy h1 span {
+      color: var(--pink);
+    }
+
+    .hero-copy p {
+      margin: 0 0 20px;
+      max-width: 60ch;
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    .hero-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Sections */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 44px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+
+    .section-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+    }
+
+    .section-title-row h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .section-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow-pixel);
+      padding: 20px;
+    }
+
+    /* 01 Logo Showcase */
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .logo-tile {
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow-pixel);
+      padding: 22px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 185px;
+    }
+
+    .logo-tile.bg-void { background: #100922; }
+    .logo-tile.bg-indigo { background: #2C185C; }
+    .logo-tile.bg-grid {
+      background-color: #180E32;
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 36, 128, 0.12) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .logo-tile.bg-scale { background: var(--bg-deck); }
+
+    .size-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .tile-caption {
+      font-family: var(--font-hud);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* 02 Palette */
+    .ratio-bar {
+      display: flex;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-pixel);
+    }
+
+    .ratio-seg {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-hud);
+      font-size: 9px;
+      color: var(--text);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .swatch-btn {
+      text-align: left;
+      padding: 0;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-pixel);
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 140ms ease, transform 100ms ease;
+    }
+
+    .swatch-btn:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .swatch-color {
+      height: 62px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .swatch-info {
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .swatch-name {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .swatch-hex {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--cyan);
+    }
+
+    .swatch-role {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* 03 Typography */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .type-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow-pixel);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .type-specimen-display {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .type-specimen-hud {
+      font-family: var(--font-hud);
+      font-size: 16px;
+      line-height: 1.4;
+      color: var(--cyan);
+    }
+
+    .type-specimen-ui {
+      font-family: var(--font-ui);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .type-specimen-mono {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--amber);
+    }
+
+    /* 04 Interactive Components */
+    .comp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .demo-cta {
+      width: 100%;
+      height: 46px;
+      border: 2px solid #9E124D;
+      border-radius: 4px;
+      background: linear-gradient(180deg, var(--orange) 0%, #E84426 100%);
+      box-shadow: inset 0 2px 0 var(--amber), 0 3px 0 #9E124D;
+      color: #FFFFFF;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .demo-cta:hover {
+      background: linear-gradient(180deg, var(--amber) 0%, var(--pink) 100%);
+    }
+
+    .demo-cta:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 0 var(--amber), 0 1px 0 #9E124D;
+    }
+
+    .demo-sec {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 2px;
+      border: 2px solid var(--border);
+      background: var(--bg-deck);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 2px 2px 0 var(--pixel-shadow);
+      cursor: pointer;
+    }
+
+    .demo-sec:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .demo-presets {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .demo-preset {
+      text-align: left;
+      padding: 9px 11px;
+      border: 2px solid var(--border);
+      border-radius: 2px;
+      background: var(--bg-deck);
+      color: var(--text);
+      box-shadow: 2px 2px 0 var(--pixel-shadow);
+      cursor: pointer;
+    }
+
+    .demo-preset strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 14px;
+    }
+
+    .demo-preset span {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .demo-preset.active {
+      border-color: var(--cyan);
+      background: color-mix(in srgb, var(--cyan) 12%, var(--surface));
+    }
+
+    .demo-preset.active strong {
+      color: var(--cyan);
+    }
+
+    .vu-track {
+      height: 10px;
+      border: 2px solid var(--border);
+      border-radius: 2px;
+      background: var(--bg-deck);
+      overflow: hidden;
+      margin: 10px 0 12px;
+    }
+
+    .vu-fill {
+      height: 100%;
+      width: 68%;
+      background: linear-gradient(90deg, var(--pink), var(--orange), var(--cyan));
+      transition: width 220ms ease-out;
+    }
+
+    .demo-switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg-deck);
+      cursor: pointer;
+    }
+
+    .demo-switch {
+      appearance: none;
+      width: 40px;
+      height: 22px;
+      border: 2px solid var(--border);
+      border-radius: 2px;
+      background: var(--bg);
+      position: relative;
+      cursor: pointer;
+    }
+
+    .demo-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      background: var(--text-muted);
+      transition: transform 140ms ease, background 140ms ease;
+    }
+
+    .demo-switch:checked {
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.18);
+    }
+
+    .demo-switch:checked::after {
+      transform: translateX(18px);
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    /* 05 Applications (Chrome 420px + iPhone Shortcut) */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: 448px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .chrome-frame {
+      background: var(--bg-deck);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 6px 6px 0 var(--pixel-shadow);
+      padding: 12px;
+    }
+
+    .chrome-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-family: var(--font-hud);
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .chrome-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .chrome-dots i {
+      display: block;
+      width: 9px;
+      height: 9px;
+      border-radius: 1px;
+      background: var(--border);
+    }
+
+    .chrome-frame iframe {
+      width: 420px;
+      height: 560px;
+      border: 2px solid var(--border);
+      border-radius: 2px;
+      display: block;
+      background: var(--bg);
+    }
+
+    .ios-mock {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      box-shadow: var(--shadow-pixel);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ios-sheet {
+      background: #140D29;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .ios-shortcut-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #4B239A 0%, #2C185C 100%);
+      border: 2px solid #7644D6;
+    }
+
+    .ios-tile-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ios-tile-left strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 17px;
+      color: #FFFFFF;
+    }
+
+    .ios-tile-left small {
+      color: #D7C8FF;
+      font-size: 11.5px;
+    }
+
+    .ios-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ios-menu-item {
+      padding: 8px 12px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ios-menu-item span:last-child {
+      font-family: var(--font-hud);
+      font-size: 9px;
+      color: var(--cyan);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      background: var(--bg-deck);
+      border: 2px solid var(--cyan);
+      border-radius: 2px;
+      box-shadow: 4px 4px 0 var(--pixel-shadow);
+      padding: 10px 14px;
+      font-family: var(--font-hud);
+      font-size: 11px;
+      color: var(--cyan);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 920px) {
+      .hero-inner, .logo-grid, .type-grid, .comp-grid, .apps-grid {
+        grid-template-columns: 1fr;
+      }
+      .chrome-frame iframe {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand-lockup">
+        <img src="../assets/brand/logo-128.png" alt="DropTape" class="pixel-img" width="28" height="28" />
+        <span class="brand-wordmark">Drop<span>Tape</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Seções do Brandbook">
+        <a href="#logo">01. Logo</a>
+        <a href="#paleta">02. Paleta</a>
+        <a href="#tipografia">03. Tipografia</a>
+        <a href="#componentes">04. Componentes</a>
+        <a href="#aplicacoes">05. Aplicações</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="hero-grid-floor" aria-hidden="true"></div>
+    <div class="hero-inner">
+      <div class="hero-logo-stage">
+        <img src="../assets/brand/logo-512.png" alt="Logo DropTape Pixel Art Synthwave" class="pixel-img" />
+      </div>
+      <div class="hero-copy">
+        <span class="hud-tag">Brandbook Oficial // Arcade Tape Deck</span>
+        <h1>Drop<span>Tape</span></h1>
+        <p>
+          Identidade visual <strong>Pixel Art Synthwave</strong> construída diretamente a partir da fita K7 retrô-neon:
+          superfícies em roxo-noite para uso diário confortável, bordas pixeladas duras de 2px e acentos em laranja, magenta e ciano.
+        </p>
+        <div class="hero-badges">
+          <span class="hud-tag orange">Extensão Chrome MV3</span>
+          <span class="hud-tag pink">Atalho iPhone</span>
+          <span class="hud-tag">Dark Synthwave Balanceado</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- 01 LOGO -->
+    <section id="logo">
+      <div class="section-title-row">
+        <h2>01 · Logo &amp; Escalabilidade Pixel</h2>
+        <span class="section-sub">Renderização com <code>image-rendering: pixelated</code> — zero serrilhado borrado</span>
+      </div>
+      <div class="logo-grid">
+        <div class="logo-tile bg-void">
+          <img src="../assets/brand/logo-256.png" alt="Logo em Void Midnight" class="pixel-img" width="108" height="108" />
+          <span class="tile-caption">Void Midnight (#100922)</span>
+        </div>
+        <div class="logo-tile bg-indigo">
+          <img src="../assets/brand/logo-256.png" alt="Logo em Tape Indigo" class="pixel-img" width="108" height="108" />
+          <span class="tile-caption">Tape Indigo (#2C185C)</span>
+        </div>
+        <div class="logo-tile bg-grid">
+          <img src="../assets/brand/logo-256.png" alt="Logo em Grid Synthwave" class="pixel-img" width="108" height="108" />
+          <span class="tile-caption">Deck Grid (#180E32)</span>
+        </div>
+        <div class="logo-tile bg-scale">
+          <div class="size-row">
+            <div class="size-item">
+              <img src="../extension/assets/icons/icon-128.png" alt="128px" class="pixel-img" width="56" height="56" />
+              <span class="mono">128</span>
+            </div>
+            <div class="size-item">
+              <img src="../extension/assets/icons/icon-48.png" alt="48px" class="pixel-img" width="36" height="36" />
+              <span class="mono">48</span>
+            </div>
+            <div class="size-item">
+              <img src="../extension/assets/icons/icon-32.png" alt="32px" class="pixel-img" width="24" height="24" />
+              <span class="mono">32</span>
+            </div>
+            <div class="size-item">
+              <img src="../extension/assets/icons/icon-16.png" alt="16px" class="pixel-img" width="16" height="16" />
+              <span class="mono">16</span>
+            </div>
+          </div>
+          <span class="tile-caption">Ícones da Extensão</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 PALETA -->
+    <section id="paleta">
+      <div class="section-title-row">
+        <h2>02 · Paleta Oficial (60 / 30 / 10)</h2>
+        <span class="section-sub">Clique em qualquer cor para copiar o código HEX</span>
+      </div>
+      <div class="ratio-bar" aria-label="Proporção 60-30-10">
+        <div class="ratio-seg" style="width: 60%; background: #180E32;">60% VOID / DECK</div>
+        <div class="ratio-seg" style="width: 30%; background: #2C185C;">30% TAPE INDIGO</div>
+        <div class="ratio-seg" style="width: 4%; background: #FF6600; color: #100922;"></div>
+        <div class="ratio-seg" style="width: 3%; background: #FF2480;"></div>
+        <div class="ratio-seg" style="width: 3%; background: #00F0FF; color: #100922;"></div>
+      </div>
+      <div class="swatch-grid" id="swatchGrid"></div>
+    </section>
+
+    <!-- 03 TIPOGRAFIA -->
+    <section id="tipografia">
+      <div class="section-title-row">
+        <h2>03 · Sistema Tipográfico</h2>
+        <span class="section-sub">4 famílias embarcadas offline em <code>extension/assets/fonts/</code></span>
+      </div>
+      <div class="type-grid">
+        <div class="type-card">
+          <span class="hud-tag pink">Display // Títulos &amp; CTA</span>
+          <div class="type-specimen-display">Pixelify Sans — Captura Universal em Áudio e Vídeo</div>
+          <span class="section-sub">Wordmark, cabeçalhos de seção, títulos de presets e botão principal (500–700).</span>
+        </div>
+        <div class="type-card">
+          <span class="hud-tag">HUD // Micro-Badges</span>
+          <div class="type-specimen-hud">SILKSCREEN • MP4 • M4A • YOUTUBE • 1080P</div>
+          <span class="section-sub">Badges de plataforma, contadores de fila, etiquetas de formato e pills de status.</span>
+        </div>
+        <div class="type-card">
+          <span class="hud-tag orange">UI // Leitura Diária</span>
+          <div class="type-specimen-ui">Onest — Interface limpa para colar links, revisar filas e ajustar cookies sem cansar a vista.</div>
+          <span class="section-sub">Rótulos de formulário, descrições, avisos e textos de apoio (400–700).</span>
+        </div>
+        <div class="type-card">
+          <span class="hud-tag">Dados // Tabular</span>
+          <div class="type-specimen-mono">JetBrains Mono — 1920x1080 · 4.82 MB/s · 72% · ETA 00:08</div>
+          <span class="section-sub">Resoluções, URLs, comandos de terminal, percentuais e métricas em tempo real.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 COMPONENTES -->
+    <section id="componentes">
+      <div class="section-title-row">
+        <h2>04 · Componentes &amp; Micro-interações</h2>
+        <span class="section-sub">Teste presets, switch 16-bit, barra VU-meter e botões táteis</span>
+      </div>
+      <div class="comp-grid">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-family:var(--font-display); font-size:15px;">Presets &amp; Ação Principal</strong>
+            <span class="hud-tag">Interativo</span>
+          </div>
+          <div class="demo-presets" id="demoPresets">
+            <button type="button" class="demo-preset active" data-label="Baixar vídeo (Máxima)">
+              <strong>Máxima</strong>
+              <span>Melhor vídeo + áudio</span>
+            </button>
+            <button type="button" class="demo-preset" data-label="Baixar vídeo (1080p)">
+              <strong>1080p Edit</strong>
+              <span>H.264 + AAC p/ editor</span>
+            </button>
+            <button type="button" class="demo-preset" data-label="Baixar vídeo (720p)">
+              <strong>720p Leve</strong>
+              <span>Arquivo compacto</span>
+            </button>
+            <button type="button" class="demo-preset" data-label="Baixar áudio (MP3)">
+              <strong>Só áudio</strong>
+              <span>MP3 / M4A</span>
+            </button>
+          </div>
+          <button type="button" class="demo-cta" id="demoCtaBtn">Baixar vídeo (Máxima)</button>
+        </div>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-family:var(--font-display); font-size:15px;">Barra de Progresso Synthwave</strong>
+              <span class="mono" id="vuPct" style="color:var(--cyan); font-size:12px;">68%</span>
+            </div>
+            <div class="vu-track">
+              <div class="vu-fill" id="vuFill"></div>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              <button type="button" class="demo-sec vu-btn" data-pct="15">15%</button>
+              <button type="button" class="demo-sec vu-btn" data-pct="48">48%</button>
+              <button type="button" class="demo-sec vu-btn" data-pct="68">68%</button>
+              <button type="button" class="demo-sec vu-btn" data-pct="100">100%</button>
+            </div>
+          </div>
+
+          <label class="demo-switch-row" for="demoSwitch">
+            <div>
+              <strong style="display:block; font-size:13px;">Usar sessão do navegador</strong>
+              <small style="color:var(--text-muted); font-size:11.5px;">Switch quadrado 16-bit com brilho ciano</small>
+            </div>
+            <input type="checkbox" class="demo-switch" id="demoSwitch" checked />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 APLICACOES -->
+    <section id="aplicacoes">
+      <div class="section-title-row">
+        <h2>05 · Aplicações Reais (Desktop &amp; iPhone)</h2>
+        <span class="section-sub">Popup Chrome ao vivo em 420px + ficha do Atalho iOS</span>
+      </div>
+      <div class="apps-grid">
+        <div class="chrome-frame">
+          <div class="chrome-bar">
+            <div class="chrome-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span>CHROME MV3 · 420PX AO VIVO</span>
+          </div>
+          <iframe src="../extension/popup/popup.html" title="Preview ao vivo do popup DropTape"></iframe>
+        </div>
+
+        <div class="ios-mock">
+          <div>
+            <span class="hud-tag pink">iOS Shortcuts // Share Sheet</span>
+            <h3 style="margin:10px 0 6px; font-family:var(--font-display); font-size:21px;">Atalho no iPhone</h3>
+            <p style="margin:0; font-size:13px; color:var(--text-muted);">
+              O atalho usa ícone roxo synthwave alinhado ao corpo da fita K7 (<span class="mono">#2C185C</span>) e aparece direto no menu Compartilhar.
+            </p>
+          </div>
+          <div class="ios-sheet">
+            <div class="ios-shortcut-tile">
+              <div class="ios-tile-left">
+                <img src="../assets/brand/logo-128.png" alt="DropTape iOS" class="pixel-img" width="40" height="40" />
+                <div>
+                  <strong>DropTape</strong>
+                  <small>Baixar vídeo, foto ou áudio</small>
+                </div>
+              </div>
+              <span class="hud-tag" style="background:rgba(16,9,34,0.65);">iOS</span>
+            </div>
+            <div class="ios-menu-list">
+              <div class="ios-menu-item"><span>Melhor qualidade (Vídeo / Foto)</span><span>FOTOS</span></div>
+              <div class="ios-menu-item"><span>Vídeo — 1080p / 720p</span><span>FOTOS</span></div>
+              <div class="ios-menu-item"><span>Só Áudio — M4A / MP3</span><span>ARQUIVOS</span></div>
+              <div class="ios-menu-item"><span>X, TikTok &amp; Reddit</span><span>SILENCIOSO</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SWATCHES = [
+      { name: "Void Midnight", hex: "#100922", role: "Fundo principal (60%)" },
+      { name: "Cassette Outline", hex: "#180E32", role: "Header e barra de abas" },
+      { name: "Deep Indigo", hex: "#221349", role: "Cards, inputs e switches" },
+      { name: "Tape Indigo", hex: "#2C185C", role: "Corpo da fita / hover (30%)" },
+      { name: "Indigo Border", hex: "#442A82", role: "Bordas pixeladas 2px" },
+      { name: "Arcade Cream", hex: "#F7F2FF", role: "Texto principal" },
+      { name: "Muted Lavender", hex: "#A99AD0", role: "Rótulos e legendas" },
+      { name: "Sunset Orange", hex: "#FF6600", role: "CTA principal Baixar" },
+      { name: "Sunset Gleam", hex: "#FF842E", role: "Bevel superior / hover" },
+      { name: "Neon Magenta", hex: "#FF2480", role: "Carretel esquerdo / badges" },
+      { name: "Electric Cyan", hex: "#00F0FF", role: "Carretel direito / foco / ok" },
+      { name: "Arcade Mint", hex: "#00E5A0", role: "Download concluído" }
+    ];
+
+    const swatchGrid = document.getElementById("swatchGrid");
+    const toast = document.getElementById("toast");
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1600);
+    }
+
+    SWATCHES.forEach((sw) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "swatch-btn";
+      btn.innerHTML = `
+        <div class="swatch-color" style="background:${sw.hex}"></div>
+        <div class="swatch-info">
+          <span class="swatch-name">${sw.name}</span>
+          <span class="swatch-hex">${sw.hex}</span>
+          <span class="swatch-role">${sw.role}</span>
+        </div>
+      `;
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(sw.hex);
+        } catch (_err) {
+          // fallback silencioso fora de contexto seguro
+        }
+        showToast(`COPIADO: ${sw.hex}`);
+      });
+      swatchGrid.appendChild(btn);
+    });
+
+    const demoCtaBtn = document.getElementById("demoCtaBtn");
+    document.querySelectorAll(".demo-preset").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".demo-preset").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        demoCtaBtn.textContent = btn.dataset.label;
+      });
+    });
+
+    demoCtaBtn.addEventListener("click", () => showToast("CAPTURED -> DROP TAPE!"));
+
+    const vuFill = document.getElementById("vuFill");
+    const vuPct = document.getElementById("vuPct");
+    document.querySelectorAll(".vu-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pct = btn.dataset.pct;
+        vuFill.style.width = `${pct}%`;
+        vuPct.textContent = `${pct}%`;
+      });
+    });
+  </script>
+</body>
+</html>

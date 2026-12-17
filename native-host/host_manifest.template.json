@@ -1,0 +1,9 @@
+{
+  "name": "com.droptape.host",
+  "description": "DropTape Native Messaging Host for yt-dlp",
+  "path": "__HOST_PATH__",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://__EXT_ID__/"
+  ]
+}

@@ -1,0 +1,27 @@
+
+# --- Secrets & sensitive local files ---
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+id_rsa*
+*credentials*.json
+auth_info*/
+*.sqlite
+*.sqlite3
+*.db
+# --- Build outputs, caches & generated artifacts ---
+node_modules/
+__pycache__/
+.venv/
+venv/
+dist/
+build/
+ios-shortcut/dist/
+ios-shortcut/build/
+.next/
+.pyinstaller_cache/
+.pytest_cache/
+*.log
+.DS_Store
