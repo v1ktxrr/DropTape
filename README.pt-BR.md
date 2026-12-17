@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/v1ktxrr/DropTape/releases/latest">
-    <img src="https://img.shields.io/badge/Versão-v1.0.0-FF2480?style=for-the-badge" alt="Versão v1.0.0" />
+    <img src="https://img.shields.io/badge/Versão-v1.1.0-FF2480?style=for-the-badge" alt="Versão v1.1.0" />
   </a>
   <img src="https://img.shields.io/badge/Plataformas-iPhone%20(iOS)%20%26%20Mac%20(macOS)-00F0FF?style=for-the-badge" alt="Plataformas: iPhone (iOS) e Mac (macOS)" />
   <a href="./LICENSE">
@@ -25,13 +25,13 @@
 </p>
 
 <p>
-  <a href="https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead"><strong>📱 Instalar no iPhone (1 toque iCloud)</strong></a>
+  <a href="https://www.icloud.com/shortcuts/c0281353cdfe4487aee1ec6056aac60a"><strong>📱 Instalar no iPhone (PT-BR · 1 toque)</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="#-tutorial-para-iphone-sem-precisar-de-pc"><strong>📖 Guia iPhone</strong></a>
+  <a href="https://www.icloud.com/shortcuts/9d58f7b75fea4d3390bd137b1a0ca8eb"><strong>🇺🇸 English Shortcut</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="#-tutorial-para-mac-chrome-brave-arc-edge"><strong>💻 Instalar no Mac</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Release v1.0.0</strong></a>
+  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Release v1.1.0</strong></a>
 </p>
 
 </div>
@@ -90,23 +90,22 @@ Baixe vídeos e fotos direto pelo botão **Compartilhar** dentro do YouTube, Ins
    - Baixe o **[a-Shell mini](https://apps.apple.com/app/a-shell-mini/id1543537943)** na App Store.
    - Abra o app **uma única vez** após instalar (espere alguns segundos para ele inicializar as pastas internas) e pode fechar.
 2. **Adicione o atalho DropTape (1 toque via iCloud):**
-   - No iPhone, toque em **[Instalar Atalho DropTape via iCloud](https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead)** → toque em **Obter Atalho** → **Adicionar Atalho**.
-   - *(Prefere instalar pelo arquivo offline? Baixe `DropTape.shortcut` em [GitHub Releases](https://github.com/v1ktxrr/DropTape/releases/latest), toque nele nos Downloads do Safari ou em Arquivos e escolha **Adicionar Atalho**.)*
+   - **Português (Brasil):** Toque em **[Instalar DropTape via iCloud](https://www.icloud.com/shortcuts/c0281353cdfe4487aee1ec6056aac60a)** → **Obter Atalho** → **Adicionar Atalho**.
+   - **English:** Toque em **[Install DropTape-EN via iCloud](https://www.icloud.com/shortcuts/9d58f7b75fea4d3390bd137b1a0ca8eb)** → **Add Shortcut**.
+   - Ao adicionar, o iPhone pergunta como você prefere usar: deixe o padrão para escolher a qualidade sempre, ou digite **`1`** para ativar o **Modo 1-Toque** (baixa vídeo direto na melhor qualidade sem menu).
+   - *(Prefere instalar pelo arquivo offline? Baixe `DropTape.shortcut` ou `DropTape-EN.shortcut` em [GitHub Releases](https://github.com/v1ktxrr/DropTape/releases/latest).)*
 3. **Configuração inicial (apenas na 1ª vez):**
-   - Abra o app **Atalhos** e toque em **DropTape** (ou compartilhe qualquer vídeo com ele).
-   - Na primeira vez, escolha **`Atualizar motor (yt-dlp)`** para ele instalar automaticamente o `yt-dlp` e os módulos auxiliares dentro do `a-Shell mini`.
+   - Abra o app **Atalhos** e toque em **DropTape** → escolha **`🛠️ Preparar / Atualizar motor`** (ou compartilhe qualquer link direto; ele instala o `yt-dlp` e os módulos dentro do `a-Shell mini` sozinho).
    - Sempre que o iPhone pedir permissão para salvar no **Fotos**, acessar **Arquivos** ou voltar para o app **Atalhos**, toque em **Sempre Permitir**.
 
 ### Como usar no dia a dia no iPhone
 
-- **Pelo botão Compartilhar (mais prático):** Toque em **Compartilhar** em qualquer vídeo ou post → selecione **DropTape** → escolha a opção:
-  - `Melhor qualidade (Vídeo / Foto)` — Máxima qualidade ou todas as fotos do carrossel
-  - `Vídeo — 1080p` — Full HD em MP4
-  - `Vídeo — 720p` — Arquivo mais leve
-  - `Só Áudio — M4A` — Áudio AAC nativo da Apple
-  - `Só Áudio — MP3` — Áudio MP3 universal
-  - `Atualizar motor (yt-dlp)` — Atualiza o motor caso alguma rede social mude algo
-- **Com link copiado:** Copie qualquer link, abra o app **Atalhos** e toque em **DropTape** — ele lê a Área de Transferência sozinho.
+- **Pelo botão Compartilhar (mais prático):** Toque em **Compartilhar** em qualquer vídeo ou post → selecione **DropTape** → escolha no menu enxuto:
+  - `🎬 Baixar Vídeo (Melhor)` — Máxima qualidade ou todas as fotos do carrossel
+  - `📱 Vídeo Leve (720p)` — Arquivo compacto
+  - `🎵 Só Áudio (MP3)` — Áudio MP3 universal
+  - `⚙️ Mais opções...` — Full HD (`1080p`), Áudio `M4A` Apple, `Atualizar motor (yt-dlp)`, `Verificar atualização` (checa novas versões no GitHub) e `Instalar a-Shell mini`
+- **Pelo app Atalhos (sem link copiado):** Toque em **DropTape** para abrir o menu inicial com **`📋 Colar link`**, **`🛠️ Preparar / Atualizar motor`**, **`🔄 Verificar atualização`**, **`📲 Instalar a-Shell mini`** e **`❓ Como usar`**. (Se você já tiver copiado um link, ele lê da Área de Transferência sozinho.)
 
 ### Onde os arquivos ficam salvos?
 
@@ -125,11 +124,11 @@ Baixe vídeos e fotos direto pelo botão **Compartilhar** dentro do YouTube, Ins
 
 ## 💻 Tutorial para Mac (Chrome, Brave, Arc, Edge)
 
-> **Aviso de sistema:** A extensão de computador e o instalador funcionam atualmente apenas no **macOS** (Apple Silicon e Intel). Windows e Linux ainda não são suportados na `v1.0.0`.
+> **Aviso de sistema:** A extensão de computador e o instalador funcionam atualmente apenas no **macOS** (Apple Silicon e Intel). Windows e Linux ainda não são suportados na `v1.1.0`.
 
 ### Passo 1: Baixar o DropTape para Mac
 
-1. Acesse **[GitHub Releases (Última versão)](https://github.com/v1ktxrr/DropTape/releases/latest)** e baixe **`DropTape-Mac-v1.0.0.zip`**.
+1. Acesse **[GitHub Releases (Última versão)](https://github.com/v1ktxrr/DropTape/releases/latest)** e baixe **`DropTape-Mac-v1.1.0.zip`**.
 2. Dê dois cliques no `.zip` para extrair e mova a pasta **`DropTape`** para um lugar fixo (por exemplo, `Documentos/DropTape`). **Não apague essa pasta**, pois o navegador carrega a extensão direto dela.
 
 ### Passo 2: Instalar o `yt-dlp` e o `FFmpeg` (só na 1ª vez)
@@ -207,7 +206,7 @@ Várias redes entregam vídeo em `VP9`, `AV1`, `Opus` ou HEVC `hev1`, formatos q
 <summary><strong>Um site parou de baixar depois de mudar o player. O que fazer?</strong></summary>
 
 As redes sociais mudam seus players com frequência. Atualizar o `yt-dlp` resolve na maioria dos casos:
-- **No iPhone:** Execute o atalho e escolha **`Atualizar motor (yt-dlp)`**.
+- **No iPhone:** Execute o atalho e escolha **`⚙️ Mais opções...` → `🛠️ Atualizar motor (yt-dlp)`** (ou **`🔄 Verificar atualização`**).
 - **No Mac:** Rode `brew upgrade yt-dlp` no Terminal.
 
 </details>
@@ -215,7 +214,7 @@ As redes sociais mudam seus players com frequência. Atualizar o `yt-dlp` resolv
 <details>
 <summary><strong>Funciona no Windows, Linux ou baixa Stories do Instagram?</strong></summary>
 
-- **Windows e Linux:** Ainda não suportados na `v1.0.0` (o instalador desktop atual mira caminhos do macOS).
+- **Windows e Linux:** Ainda não suportados na `v1.1.0` (o instalador desktop atual mira caminhos do macOS).
 - **Stories do Instagram:** Planejado para uma futura versão `v2`.
 
 </details>

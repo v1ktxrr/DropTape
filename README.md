@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/v1ktxrr/DropTape/releases/latest">
-    <img src="https://img.shields.io/badge/Release-v1.0.0-FF2480?style=for-the-badge" alt="Release v1.0.0" />
+    <img src="https://img.shields.io/badge/Release-v1.1.0-FF2480?style=for-the-badge" alt="Release v1.1.0" />
   </a>
   <img src="https://img.shields.io/badge/Platforms-iPhone%20(iOS)%20%26%20Mac%20(macOS)-00F0FF?style=for-the-badge" alt="Platforms: iPhone (iOS) and Mac (macOS)" />
   <a href="./LICENSE">
@@ -25,13 +25,13 @@
 </p>
 
 <p>
-  <a href="https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead"><strong>📱 Install on iPhone (1-Tap iCloud)</strong></a>
+  <a href="https://www.icloud.com/shortcuts/9d58f7b75fea4d3390bd137b1a0ca8eb"><strong>📱 Install on iPhone (EN · 1-Tap iCloud)</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="#-iphone-tutorial-no-computer-needed"><strong>📖 iPhone Guide</strong></a>
+  <a href="https://www.icloud.com/shortcuts/c0281353cdfe4487aee1ec6056aac60a"><strong>🇧🇷 Atalho iPhone (PT-BR)</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="#-mac-tutorial-chrome-brave-arc-edge"><strong>💻 Install on Mac</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ v1.0.0 Release</strong></a>
+  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ v1.1.0 Release</strong></a>
 </p>
 
 </div>
@@ -90,23 +90,22 @@ Use DropTape directly from the iOS **Share** button inside YouTube, Instagram, T
    - Download **[a-Shell mini](https://apps.apple.com/app/a-shell-mini/id1543537943)** from the App Store.
    - Open it **once** and wait a few seconds so iOS creates its local workspace folder, then close it.
 2. **Add the DropTape Shortcut (1-Tap iCloud Install):**
-   - On your iPhone, tap **[Install DropTape Shortcut via iCloud](https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead)** → tap **Get Shortcut** → **Add Shortcut**.
-   - *(Prefer offline file install? Download `DropTape.shortcut` directly from [GitHub Releases](https://github.com/v1ktxrr/DropTape/releases/latest), tap it in Safari Downloads or Files, and choose **Add Shortcut**.)*
+   - **English:** Tap **[Install DropTape-EN via iCloud](https://www.icloud.com/shortcuts/9d58f7b75fea4d3390bd137b1a0ca8eb)** → **Get Shortcut** → **Add Shortcut**.
+   - **Português (Brasil):** Tap **[Instalar DropTape via iCloud](https://www.icloud.com/shortcuts/c0281353cdfe4487aee1ec6056aac60a)** → **Add Shortcut**.
+   - During setup, iOS asks how you want DropTape to behave: leave the default to pick quality every time, or type **`1`** for **1-Tap Mode** (saves best-quality video immediately with no menu).
+   - *(Prefer offline file install? Download `DropTape-EN.shortcut` or `DropTape.shortcut` directly from [GitHub Releases](https://github.com/v1ktxrr/DropTape/releases/latest).)*
 3. **First-time engine setup (one-time only):**
-   - Open the **Shortcuts** app and tap **DropTape** (or share any video link to DropTape).
-   - Choose **`Atualizar motor (yt-dlp)`** on your first run so it automatically installs `yt-dlp` and its helper packages inside `a-Shell mini`.
+   - Open the **Shortcuts** app and tap **DropTape** → choose **`🛠️ Setup / Update engine`** (or share any video link directly; it installs `yt-dlp` and helper modules inside `a-Shell mini` automatically).
    - Whenever iOS asks for permission (saving to **Photos**, accessing **Files**, or returning to **Shortcuts**), tap **Always Allow**.
 
 ### How to Use DropTape on iPhone
 
-- **From any app (Recommended):** Tap the **Share** button → scroll down and tap **DropTape** → pick what you want:
-  - `Melhor qualidade (Vídeo / Foto)` — Best available quality + photos/carousels
-  - `Vídeo — 1080p` — Crisp Full HD MP4
-  - `Vídeo — 720p` — Smaller file size
-  - `Só Áudio — M4A` — Native Apple AAC audio
-  - `Só Áudio — MP3` — Universal MP3 audio
-  - `Atualizar motor (yt-dlp)` — Updates the download engine whenever sites change
-- **From a copied link:** Copy any URL, open the **Shortcuts** app, and tap **DropTape** — it automatically reads your clipboard.
+- **From any app (Recommended):** Tap the **Share** button → scroll down and tap **DropTape** → pick from the clean menu:
+  - `🎬 Download Video (Best)` — Best available quality + photos/carousels
+  - `📱 Compact Video (720p)` — Smaller file size
+  - `🎵 Audio Only (MP3)` — Universal MP3 audio
+  - `⚙️ More options...` — Full HD (`1080p`), Apple `M4A` audio, `Update engine (yt-dlp)`, `Check for updates` (checks GitHub Releases), and `Install a-Shell mini`
+- **From the Shortcuts app (no link copied yet):** Tap **DropTape** to open the Home Menu with **`📋 Paste link`**, **`🛠️ Setup / Update engine`**, **`🔄 Check for updates`**, **`📲 Install a-Shell mini`**, and **`❓ How to use`**. (If you already copied a link, it detects your clipboard automatically.)
 
 ### Where Are Files Saved on iPhone?
 
@@ -125,11 +124,11 @@ Use DropTape directly from the iOS **Share** button inside YouTube, Instagram, T
 
 ## 💻 Mac Tutorial (Chrome, Brave, Arc, Edge)
 
-> **Platform note:** The desktop extension and native installer currently support **macOS** (Apple Silicon & Intel). Windows and Linux are not supported in `v1.0.0`.
+> **Platform note:** The desktop extension and native installer currently support **macOS** (Apple Silicon & Intel). Windows and Linux are not supported in `v1.1.0`.
 
 ### Step 1: Download DropTape for Mac
 
-1. Go to **[GitHub Releases (Latest)](https://github.com/v1ktxrr/DropTape/releases/latest)** and download **`DropTape-Mac-v1.0.0.zip`**.
+1. Go to **[GitHub Releases (Latest)](https://github.com/v1ktxrr/DropTape/releases/latest)** and download **`DropTape-Mac-v1.1.0.zip`**.
 2. Double-click the `.zip` file to extract it, then move the **`DropTape`** folder to a permanent location (for example, `Documents/DropTape`). **Do not delete this folder** — your browser loads the extension directly from it.
 
 ### Step 2: Install `yt-dlp` and `FFmpeg` (One-Time Setup)
@@ -207,7 +206,7 @@ Many sites serve `VP9`, `AV1`, `Opus`, or `hev1`-tagged HEVC streams inside `.mp
 <summary><strong>A website stopped working after an update. What should I do?</strong></summary>
 
 Platforms regularly change their video players. Updating `yt-dlp` usually fixes it immediately:
-- **On iPhone:** Run DropTape and select **`Atualizar motor (yt-dlp)`**.
+- **On iPhone:** Run DropTape and select **`⚙️ More options...` → `🛠️ Update engine (yt-dlp)`** (or **`🔄 Check for updates`**).
 - **On Mac:** Run `brew upgrade yt-dlp` in Terminal.
 
 </details>
@@ -215,7 +214,7 @@ Platforms regularly change their video players. Updating `yt-dlp` usually fixes 
 <details>
 <summary><strong>Does it work on Windows, Linux, or support Instagram Stories?</strong></summary>
 
-- **Windows & Linux:** Not supported in `v1.0.0` (the native installer currently targets macOS browser paths).
+- **Windows & Linux:** Not supported in `v1.1.0` (the native installer currently targets macOS browser paths).
 - **Instagram Stories:** Planned for a future `v2` release.
 
 </details>

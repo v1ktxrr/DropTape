@@ -1,6 +1,6 @@
 # Atalho para iPhone (a-Shell mini + yt-dlp)
 
-> **Usuário comum?** Instale com 1 toque pelo **[Link do iCloud Shortcuts](https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead)** ou veja o guia passo a passo em **[README.md](../README.md)** (English) / **[README.pt-BR.md](../README.pt-BR.md)** (Português) e o arquivo `DropTape.shortcut` em **[Releases](https://github.com/v1ktxrr/DropTape/releases/latest)**.
+> **Usuário comum?** Instale com 1 toque via iCloud (**[Português (BR)](https://www.icloud.com/shortcuts/c0281353cdfe4487aee1ec6056aac60a)** | **[English](https://www.icloud.com/shortcuts/9d58f7b75fea4d3390bd137b1a0ca8eb)**), leia o guia em **[README.md](../README.md)** / **[README.pt-BR.md](../README.pt-BR.md)** ou baixe os arquivos `.shortcut` em **[Releases](https://github.com/v1ktxrr/DropTape/releases/latest)**.
 
 Frente mobile do projeto para baixar vídeos e áudios diretamente pelo menu **Compartilhar** (Share Sheet) do iPhone com arquitetura híbrida sem servidor:
 
