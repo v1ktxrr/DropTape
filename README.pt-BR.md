@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/v1ktxrr/DropTape/releases/latest">
-    <img src="https://img.shields.io/badge/Versão-v1.1.0-FF2480?style=for-the-badge" alt="Versão v1.1.0" />
+    <img src="https://img.shields.io/badge/Versão-v1.2.0-FF2480?style=for-the-badge" alt="Versão v1.2.0" />
   </a>
   <img src="https://img.shields.io/badge/Plataformas-iPhone%20%C2%B7%20Mac%20%C2%B7%20Windows%20%C2%B7%20Linux-00F0FF?style=for-the-badge" alt="Plataformas: iPhone, Mac, Windows e Linux" />
   <a href="./LICENSE">
@@ -31,7 +31,7 @@
   &nbsp;&bull;&nbsp;
   <a href="#-tutorial-para-computador-mac-windows-e-linux"><strong>💻 Instalar no Mac / Windows / Linux</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Release v1.1.0</strong></a>
+  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Release v1.2.0</strong></a>
 </p>
 
 </div>
@@ -128,7 +128,7 @@ Funciona em **Google Chrome, Brave, Edge, Arc, Chromium, Vivaldi e Opera** no **
 
 ### Passo 1: Baixar o DropTape
 
-1. Clone este repositório ou baixe o `.zip` do código em **[GitHub Releases (Última versão)](https://github.com/v1ktxrr/DropTape/releases/latest)** e extraia.
+1. Baixe **`DropTape-Desktop-v1.2.0.zip`** em **[GitHub Releases (Última versão)](https://github.com/v1ktxrr/DropTape/releases/latest)** e extraia (ou clone este repositório).
 2. Mova a pasta **`DropTape`** para um lugar fixo (por exemplo, `Documentos/DropTape`). **Não apague essa pasta**, pois o navegador carrega a extensão direto dela.
 
 ### Passo 2: Instalar as dependências (`Python 3`, `yt-dlp` e `FFmpeg`) — só na 1ª vez
