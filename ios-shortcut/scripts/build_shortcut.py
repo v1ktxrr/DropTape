@@ -241,6 +241,7 @@ def build_shortcut_dict(
     shortcut_name: str = "DropTape",
     downloader_source: str | None = None,
     lang: str = "pt",
+    callback_name: str | None = None,
 ) -> dict[str, Any]:
     """Constrói o dicionário completo do plist para o atalho do iPhone."""
     if lang not in STRINGS:
@@ -1787,7 +1788,7 @@ def build_shortcut_dict(
         openWindow="close",
     )
 
-    escaped_name = _shell_double_quote_inner(shortcut_name)
+    escaped_callback_name = _shell_double_quote_inner(callback_name or shortcut_name)
     shell_updating = _shell_double_quote_inner(t("shell_updating"))
     shell_bootstrapping = _shell_double_quote_inner(t("shell_bootstrapping"))
 
@@ -1814,7 +1815,7 @@ def build_shortcut_dict(
                 action_output_ref(group_dir_uuid, "groupDir", []),
                 f'"\necho "{shell_updating}"\n{PIP_INSTALL_CMD}\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --lang {lang} --mode update --skip-pip',
+                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_callback_name}" --lang {lang} --mode update --skip-pip',
             ]
         ),
     )
@@ -1853,7 +1854,7 @@ def build_shortcut_dict(
             [
                 'clear\nhideKeyboard\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --lang {lang} --mode ',
+                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_callback_name}" --lang {lang} --mode ',
                 variable_ref("selectedMode", []),
                 ' --url-enc "',
                 action_output_ref(url_enc_uuid, "urlEncoded", []),
@@ -1883,7 +1884,7 @@ def build_shortcut_dict(
                 action_output_ref(group_dir_uuid, "groupDir", []),
                 f'"\necho "{shell_bootstrapping}"\n{PIP_INSTALL_CMD}\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --lang {lang} --mode ',
+                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_callback_name}" --lang {lang} --mode ',
                 variable_ref("selectedMode", []),
                 ' --url-enc "',
                 action_output_ref(url_enc_uuid, "urlEncoded", []),
@@ -2028,6 +2029,7 @@ def build_shortcut(
         shortcut_name=shortcut_name,
         downloader_source=downloader_source,
         lang=lang,
+        callback_name=stem,
     )
 
     unsigned_path = build_dir / f"{stem}.unsigned.shortcut"

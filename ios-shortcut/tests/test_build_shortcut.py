@@ -254,6 +254,16 @@ class BuildShortcutTests(unittest.TestCase):
                 parsed = plistlib.loads(unsigned.read_bytes())
                 self.assertIn("WFWorkflowActions", parsed)
                 self.assertTrue(parsed["WFWorkflowImportQuestions"])
+                expected_cb = "DropTape" if lang == "pt" else "DropTape-EN"
+                cmd_strings = [
+                    a["WFWorkflowActionParameters"]["WFTextActionText"]["Value"]["string"]
+                    for a in parsed["WFWorkflowActions"]
+                    if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.gettext"
+                    and isinstance(a["WFWorkflowActionParameters"].get("WFTextActionText"), dict)
+                ]
+                self.assertTrue(
+                    any(f'--shortcut-name "{expected_cb}"' in s for s in cmd_strings)
+                )
 
                 if shutil.which("shortcuts"):
                     signed = build_shortcut.build_shortcut(
