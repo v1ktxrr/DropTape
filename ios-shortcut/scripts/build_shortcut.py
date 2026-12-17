@@ -13,15 +13,127 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+SHORTCUT_VERSION = "1.1.0"
+ASHELL_APPSTORE_URL = "https://apps.apple.com/app/a-shell-mini/id1543537943"
+GITHUB_RELEASES_API = "https://api.github.com/repos/v1ktxrr/DropTape/releases/latest"
+GITHUB_RELEASES_WEB = "https://github.com/v1ktxrr/DropTape/releases/latest"
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 IOS_SHORTCUT_DIR = REPO_ROOT / "ios-shortcut"
 DEFAULT_DOWNLOADER_PATH = IOS_SHORTCUT_DIR / "src" / "downloader.py"
 DEFAULT_BUILD_DIR = IOS_SHORTCUT_DIR / "build"
 DEFAULT_OUTPUT_DIR = IOS_SHORTCUT_DIR / "dist"
 PIP_INSTALL_CMD = (
-    "pip install --upgrade --only-binary=:all: --no-warn-script-location "
+    "pip install -q --upgrade --only-binary=:all: --no-warn-script-location "
     "--disable-pip-version-check yt-dlp yt-dlp-ejs yt-dlp-apple-webkit-jsi mutagen certifi"
 )
+
+STRINGS: dict[str, dict[str, str]] = {
+    "pt": {
+        "import_default": "Perguntar sempre",
+        "import_question": (
+            "Modo de uso do DropTape:\n"
+            "• Deixe como está para escolher vídeo ou áudio sempre\n"
+            "• Ou digite 1 para Modo 1-Toque (baixa vídeo na melhor qualidade direto, sem menu)\n\n"
+            "Dica: para YouTube e Instagram, instale o app gratuito a-Shell mini na App Store e abra-o 1 vez."
+        ),
+        "cb_audio_saved": "Áudio salvo: ",
+        "cb_photos_saved": "Salvo no Fotos: ",
+        "cb_error_title": "{name} — Erro",
+        "up_to_date_msg": f"Você já está na versão mais recente do {{name}} (v{SHORTCUT_VERSION}).",
+        "update_avail_prompt": "Nova versão disponível no GitHub! Deseja abrir o link para atualizar?",
+        "btn_update_now": "Atualizar agora",
+        "btn_later": "Agora não",
+        "update_check_failed": "Não foi possível verificar atualizações agora. Confira sua conexão com a internet.",
+        "home_paste": "📋 Colar link",
+        "home_setup": "🛠️ Preparar / Atualizar motor",
+        "home_check_update": "🔄 Verificar atualização",
+        "home_install_ashell": "📲 Instalar a-Shell mini (App Store)",
+        "home_help": "❓ Como usar",
+        "btn_cancel": "Cancelar",
+        "paste_prompt": "Cole o link do vídeo ou post (YouTube, Instagram, TikTok, X, Facebook, Reddit):",
+        "invalid_pasted_link": "Nenhum link válido (http/https) foi encontrado no texto informado.",
+        "help_message": (
+            "Como usar o DropTape:\n\n"
+            "1. No YouTube, Instagram, TikTok, X, Facebook ou Reddit, toque em Compartilhar e escolha {name}.\n"
+            "2. Ou copie o link e toque no {name} no app Atalhos.\n\n"
+            "Para YouTube e Instagram:\n"
+            "• Instale o app gratuito a-Shell mini na App Store e abra-o 1 vez.\n"
+            "• Na 1ª execução, o motor é preparado sozinho (~30s)."
+        ),
+        "download_prompt": "Baixar com {name}",
+        "menu_best": "🎬 Baixar Vídeo (Melhor)",
+        "menu_720": "📱 Vídeo Leve (720p)",
+        "menu_mp3": "🎵 Só Áudio (MP3)",
+        "menu_more": "⚙️ Mais opções...",
+        "menu_1080": "🎥 Vídeo Full HD (1080p)",
+        "menu_m4a": "🎧 Só Áudio (M4A Apple)",
+        "menu_update": "🛠️ Atualizar motor (yt-dlp)",
+        "notif_x_video": "Vídeo do X salvo no Fotos.",
+        "notif_x_photos": "Foto(s) do X salva(s) no Fotos.",
+        "notif_tiktok_video": "Vídeo do TikTok salvo no Fotos.",
+        "notif_tiktok_photos": "Foto(s) do TikTok salva(s) no Fotos.",
+        "notif_reddit_video": "Vídeo do Reddit salvo no Fotos.",
+        "shell_updating": "=== {name}: Atualizando motor (pode levar ~30s)... ===",
+        "shell_bootstrapping": "=== {name}: Preparando pela 1a vez (aguarde ~30s)... ===",
+        "ashell_missing_prompt": (
+            "O app gratuito a-Shell mini precisa estar instalado e aberto 1 vez para baixar deste site.\n\n"
+            "Deseja abrir na App Store?"
+        ),
+    },
+    "en": {
+        "import_default": "Ask every time",
+        "import_question": (
+            "DropTape mode:\n"
+            "• Keep default to choose video or audio each time\n"
+            "• Or type 1 for 1-Tap Mode (saves best-quality video immediately with no menu)\n\n"
+            "Tip: For YouTube & Instagram, install the free a-Shell mini app from the App Store and open it once."
+        ),
+        "cb_audio_saved": "Audio saved: ",
+        "cb_photos_saved": "Saved to Photos: ",
+        "cb_error_title": "{name} — Error",
+        "up_to_date_msg": f"You are already on the latest version of {{name}} (v{SHORTCUT_VERSION}).",
+        "update_avail_prompt": "A new version is available on GitHub! Open the update link now?",
+        "btn_update_now": "Update now",
+        "btn_later": "Not now",
+        "update_check_failed": "Could not check for updates right now. Please check your internet connection.",
+        "home_paste": "📋 Paste link",
+        "home_setup": "🛠️ Setup / Update engine",
+        "home_check_update": "🔄 Check for updates",
+        "home_install_ashell": "📲 Install a-Shell mini (App Store)",
+        "home_help": "❓ How to use",
+        "btn_cancel": "Cancel",
+        "paste_prompt": "Paste the video or post link (YouTube, Instagram, TikTok, X, Facebook, Reddit):",
+        "invalid_pasted_link": "No valid link (http/https) was found in the text you entered.",
+        "help_message": (
+            "How to use DropTape:\n\n"
+            "1. In YouTube, Instagram, TikTok, X, Facebook, or Reddit, tap Share and choose {name}.\n"
+            "2. Or copy a link and run {name} from the Shortcuts app.\n\n"
+            "For YouTube & Instagram:\n"
+            "• Install the free a-Shell mini app from the App Store and open it once.\n"
+            "• On your first run, the engine installs automatically (~30s)."
+        ),
+        "download_prompt": "Download with {name}",
+        "menu_best": "🎬 Download Video (Best)",
+        "menu_720": "📱 Compact Video (720p)",
+        "menu_mp3": "🎵 Audio Only (MP3)",
+        "menu_more": "⚙️ More options...",
+        "menu_1080": "🎥 Full HD Video (1080p)",
+        "menu_m4a": "🎧 Audio Only (M4A Apple)",
+        "menu_update": "🛠️ Update engine (yt-dlp)",
+        "notif_x_video": "X video saved to Photos.",
+        "notif_x_photos": "X photo(s) saved to Photos.",
+        "notif_tiktok_video": "TikTok video saved to Photos.",
+        "notif_tiktok_photos": "TikTok photo(s) saved to Photos.",
+        "notif_reddit_video": "Reddit video saved to Photos.",
+        "shell_updating": "=== {name}: Updating engine (~30s)... ===",
+        "shell_bootstrapping": "=== {name}: First-time setup (~30s)... ===",
+        "ashell_missing_prompt": (
+            "The free a-Shell mini app must be installed and opened once to download from this site.\n\n"
+            "Open in the App Store?"
+        ),
+    },
+}
 
 
 def new_uuid() -> str:
@@ -128,8 +240,13 @@ def _shell_double_quote_inner(value: str) -> str:
 def build_shortcut_dict(
     shortcut_name: str = "DropTape",
     downloader_source: str | None = None,
+    lang: str = "pt",
 ) -> dict[str, Any]:
     """Constrói o dicionário completo do plist para o atalho do iPhone."""
+    if lang not in STRINGS:
+        raise ValueError(f"Idioma inválido: {lang}. Use 'pt' ou 'en'.")
+    S = STRINGS[lang]
+
     if downloader_source is None:
         downloader_source = DEFAULT_DOWNLOADER_PATH.read_text(encoding="utf-8")
 
@@ -138,6 +255,297 @@ def build_shortcut_dict(
     def add(identifier: str, **params: Any) -> str | None:
         actions.append(make_action(identifier, params))
         return params.get("UUID")
+
+    def t(key: str) -> str:
+        return S[key].format(name=shortcut_name)
+
+    def set_mode(mode_value: str, is_video: str) -> None:
+        m_uuid = new_uuid()
+        add("is.workflow.actions.gettext", UUID=m_uuid, WFTextActionText=mode_value)
+        add(
+            "is.workflow.actions.setvariable",
+            WFInput=token_attachment(action_output_ref(m_uuid, "Text", [])),
+            WFVariableName="selectedMode",
+        )
+        v_uuid = new_uuid()
+        add("is.workflow.actions.gettext", UUID=v_uuid, WFTextActionText=is_video)
+        add(
+            "is.workflow.actions.setvariable",
+            WFInput=token_attachment(action_output_ref(v_uuid, "Text", [])),
+            WFVariableName="isVideoMode",
+        )
+
+    def add_open_app_store() -> None:
+        url_uuid = new_uuid()
+        add(
+            "is.workflow.actions.url",
+            UUID=url_uuid,
+            CustomOutputName="appStoreUrl",
+            WFURLActionURL=ASHELL_APPSTORE_URL,
+        )
+        add(
+            "is.workflow.actions.openurl",
+            UUID=new_uuid(),
+            WFInput=token_attachment(action_output_ref(url_uuid, "appStoreUrl")),
+        )
+        add("is.workflow.actions.exit", WFResult={})
+
+    def add_check_update_flow() -> None:
+        gh_resp_uuid = new_uuid()
+        add(
+            "is.workflow.actions.downloadurl",
+            UUID=gh_resp_uuid,
+            CustomOutputName="ghReleaseJson",
+            ShowHeaders=True,
+            WFHTTPHeaders={
+                "Value": {
+                    "WFDictionaryFieldValueItems": [
+                        {
+                            "WFItemType": 0,
+                            "WFKey": {"Value": {"string": "Accept"}, "WFSerializationType": "WFTextTokenString"},
+                            "WFValue": {
+                                "Value": {"string": "application/vnd.github+json"},
+                                "WFSerializationType": "WFTextTokenString",
+                            },
+                        },
+                        {
+                            "WFItemType": 0,
+                            "WFKey": {"Value": {"string": "User-Agent"}, "WFSerializationType": "WFTextTokenString"},
+                            "WFValue": {
+                                "Value": {"string": "DropTape-iOS"},
+                                "WFSerializationType": "WFTextTokenString",
+                            },
+                        },
+                    ]
+                },
+                "WFSerializationType": "WFDictionaryFieldValue",
+            },
+            WFURL=make_token_string([GITHUB_RELEASES_API]),
+        )
+        gh_dict_uuid = new_uuid()
+        add(
+            "is.workflow.actions.detect.dictionary",
+            UUID=gh_dict_uuid,
+            CustomOutputName="ghReleaseDict",
+            WFInput=token_attachment(action_output_ref(gh_resp_uuid, "ghReleaseJson", [])),
+        )
+        tag_uuid = new_uuid()
+        add(
+            "is.workflow.actions.getvalueforkey",
+            UUID=tag_uuid,
+            CustomOutputName="latestTag",
+            WFDictionaryKey="tag_name",
+            WFGetDictionaryValueType="Value",
+            WFInput=token_attachment(action_output_ref(gh_dict_uuid, "ghReleaseDict", [])),
+        )
+        body_uuid = new_uuid()
+        add(
+            "is.workflow.actions.getvalueforkey",
+            UUID=body_uuid,
+            CustomOutputName="releaseBody",
+            WFDictionaryKey="body",
+            WFGetDictionaryValueType="Value",
+            WFInput=token_attachment(action_output_ref(gh_dict_uuid, "ghReleaseDict", [])),
+        )
+        html_url_uuid = new_uuid()
+        add(
+            "is.workflow.actions.getvalueforkey",
+            UUID=html_url_uuid,
+            CustomOutputName="releaseHtmlUrl",
+            WFDictionaryKey="html_url",
+            WFGetDictionaryValueType="Value",
+            WFInput=token_attachment(action_output_ref(gh_dict_uuid, "ghReleaseDict", [])),
+        )
+
+        has_tag_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_tag_group,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(_coerce_string(action_output_ref(tag_uuid, "latestTag"))),
+            },
+        )
+
+        same_ver_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=same_ver_group,
+            WFControlFlowMode=0,
+            WFCondition=4,
+            WFConditionalActionString=f"v{SHORTCUT_VERSION}",
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(_coerce_string(action_output_ref(tag_uuid, "latestTag"))),
+            },
+        )
+        add(
+            "is.workflow.actions.alert",
+            WFAlertActionTitle=shortcut_name,
+            WFAlertActionMessage=t("up_to_date_msg"),
+            WFAlertActionCancelButtonShown=False,
+        )
+        add("is.workflow.actions.exit", WFResult={})
+
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=same_ver_group,
+            WFControlFlowMode=1,
+        )
+        ic_match_uuid = new_uuid()
+        add(
+            "is.workflow.actions.text.match",
+            UUID=ic_match_uuid,
+            CustomOutputName="icloudMatch",
+            WFMatchTextCaseSensitive=False,
+            WFMatchTextPattern=r"https://www\.icloud\.com/shortcuts/[A-Za-z0-9]+",
+            text=make_token_string([action_output_ref(body_uuid, "releaseBody", [])]),
+        )
+        ic_url_uuid = new_uuid()
+        add(
+            "is.workflow.actions.getitemfromlist",
+            UUID=ic_url_uuid,
+            CustomOutputName="icloudUpdateUrl",
+            WFItemSpecifier="First Item",
+            WFInput=token_attachment(action_output_ref(ic_match_uuid, "icloudMatch")),
+        )
+
+        upd_menu_group = new_uuid()
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=upd_menu_group,
+            WFControlFlowMode=0,
+            WFMenuPrompt=make_token_string(
+                [S["update_avail_prompt"], " (", action_output_ref(tag_uuid, "latestTag", []), ")"]
+            ),
+            WFMenuItems=[S["btn_update_now"], S["btn_later"]],
+        )
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=upd_menu_group,
+            WFControlFlowMode=1,
+            WFMenuItemTitle=S["btn_update_now"],
+        )
+        has_ic_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ic_group,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(
+                    _coerce_string(action_output_ref(ic_url_uuid, "icloudUpdateUrl"))
+                ),
+            },
+        )
+        add(
+            "is.workflow.actions.openurl",
+            UUID=new_uuid(),
+            WFInput=token_attachment(action_output_ref(ic_url_uuid, "icloudUpdateUrl")),
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ic_group,
+            WFControlFlowMode=1,
+        )
+        has_html_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_html_group,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(
+                    _coerce_string(action_output_ref(html_url_uuid, "releaseHtmlUrl"))
+                ),
+            },
+        )
+        add(
+            "is.workflow.actions.openurl",
+            UUID=new_uuid(),
+            WFInput=token_attachment(action_output_ref(html_url_uuid, "releaseHtmlUrl")),
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_html_group,
+            WFControlFlowMode=1,
+        )
+        fallback_rel_uuid = new_uuid()
+        add(
+            "is.workflow.actions.url",
+            UUID=fallback_rel_uuid,
+            CustomOutputName="fallbackRelUrl",
+            WFURLActionURL=GITHUB_RELEASES_WEB,
+        )
+        add(
+            "is.workflow.actions.openurl",
+            UUID=new_uuid(),
+            WFInput=token_attachment(action_output_ref(fallback_rel_uuid, "fallbackRelUrl")),
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_html_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ic_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=upd_menu_group,
+            WFControlFlowMode=1,
+            WFMenuItemTitle=S["btn_later"],
+        )
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=upd_menu_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+        add("is.workflow.actions.exit", WFResult={})
+
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=same_ver_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_tag_group,
+            WFControlFlowMode=1,
+        )
+        add(
+            "is.workflow.actions.alert",
+            WFAlertActionTitle=shortcut_name,
+            WFAlertActionMessage=S["update_check_failed"],
+            WFAlertActionCancelButtonShown=False,
+        )
+        add("is.workflow.actions.exit", WFResult={})
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_tag_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+
+    # ActionIndex 0: Preferência de Modo 1-Toque (configurável via WFWorkflowImportQuestions)
+    one_tap_pref_uuid = new_uuid()
+    add(
+        "is.workflow.actions.gettext",
+        UUID=one_tap_pref_uuid,
+        CustomOutputName="oneTapPref",
+        WFTextActionText=S["import_default"],
+    )
 
     # 1. Decodifica entrada para detectar se é um retorno (callback) do a-Shell mini
     decoded_uuid = new_uuid()
@@ -285,7 +693,7 @@ def build_shortcut_dict(
         UUID=new_uuid(),
         WFNotificationActionTitle=shortcut_name,
         WFNotificationActionBody=make_token_string(
-            ["Áudio salvo: ", action_output_ref(cb_title_uuid, "cbTitle", [])]
+            [S["cb_audio_saved"], action_output_ref(cb_title_uuid, "cbTitle", [])]
         ),
         WFNotificationActionSound=True,
     )
@@ -330,7 +738,7 @@ def build_shortcut_dict(
         UUID=new_uuid(),
         WFNotificationActionTitle=shortcut_name,
         WFNotificationActionBody=make_token_string(
-            ["Salvo no Fotos: ", action_output_ref(cb_title_uuid, "cbTitle", [])]
+            [S["cb_photos_saved"], action_output_ref(cb_title_uuid, "cbTitle", [])]
         ),
         WFNotificationActionSound=True,
     )
@@ -342,7 +750,7 @@ def build_shortcut_dict(
         WFControlFlowMode=2,
     )
 
-    # Limpeza silenciosa em segundo plano (rm faz parte de localCommands do a-Shell mini)
+    # Limpeza silenciosa em segundo plano
     add(
         "AsheKube.app.a-Shell-mini.ExecuteCommandIntent",
         UUID=new_uuid(),
@@ -396,7 +804,7 @@ def build_shortcut_dict(
     )
     add(
         "is.workflow.actions.alert",
-        WFAlertActionTitle=f"{shortcut_name} — Erro",
+        WFAlertActionTitle=t("cb_error_title"),
         WFAlertActionMessage=make_token_string([action_output_ref(cb_msg_uuid, "cbMessage", [])]),
         WFAlertActionCancelButtonShown=False,
     )
@@ -425,7 +833,7 @@ def build_shortcut_dict(
         WFControlFlowMode=2,
     )
 
-    # 2. Fluxo normal: extrai link do Share Sheet ou da Área de Transferência
+    # 2. Fluxo normal: extrai link do Share Sheet / Área de Transferência ou exibe Menu Inicial
     detected_urls_uuid = new_uuid()
     add(
         "is.workflow.actions.detect.link",
@@ -434,13 +842,26 @@ def build_shortcut_dict(
         WFInput=make_token_string([extension_input_ref([])]),
     )
 
-    target_url_uuid = new_uuid()
+    initial_url_uuid = new_uuid()
     add(
         "is.workflow.actions.getitemfromlist",
-        UUID=target_url_uuid,
-        CustomOutputName="targetUrl",
+        UUID=initial_url_uuid,
+        CustomOutputName="initialUrl",
         WFItemSpecifier="First Item",
         WFInput=token_attachment(action_output_ref(detected_urls_uuid, "detectedUrls")),
+    )
+    add(
+        "is.workflow.actions.setvariable",
+        WFInput=token_attachment(action_output_ref(initial_url_uuid, "initialUrl", [])),
+        WFVariableName="targetUrl",
+    )
+
+    skip_menu_zero_uuid = new_uuid()
+    add("is.workflow.actions.gettext", UUID=skip_menu_zero_uuid, WFTextActionText="0")
+    add(
+        "is.workflow.actions.setvariable",
+        WFInput=token_attachment(action_output_ref(skip_menu_zero_uuid, "Text", [])),
+        WFVariableName="skipUrlMenu",
     )
 
     has_url_group = new_uuid()
@@ -451,117 +872,161 @@ def build_shortcut_dict(
         WFCondition=100,
         WFInput={
             "Type": "Variable",
-            "Variable": token_attachment(
-                _coerce_string(action_output_ref(target_url_uuid, "targetUrl"))
-            ),
+            "Variable": token_attachment(_coerce_string(variable_ref("targetUrl"))),
         },
     )
 
-    url_menu_items = [
-        ("Melhor qualidade (Vídeo / Foto)", "best", "1"),
-        ("Vídeo — 1080p", "1080p", "1"),
-        ("Vídeo — 720p", "720p", "1"),
-        ("Só Áudio — M4A", "m4a", "0"),
-        ("Só Áudio — MP3", "mp3", "0"),
-        ("Atualizar motor (yt-dlp)", "update", "0"),
-    ]
-    url_menu_group = new_uuid()
-    add(
-        "is.workflow.actions.choosefrommenu",
-        GroupingIdentifier=url_menu_group,
-        WFControlFlowMode=0,
-        WFMenuPrompt=f"Baixar com {shortcut_name}",
-        WFMenuItems=[label for label, _, _ in url_menu_items],
-    )
-    for label, mode_value, is_video in url_menu_items:
-        add(
-            "is.workflow.actions.choosefrommenu",
-            GroupingIdentifier=url_menu_group,
-            WFControlFlowMode=1,
-            WFMenuItemTitle=label,
-        )
-        mode_text_uuid = new_uuid()
-        add(
-            "is.workflow.actions.gettext",
-            UUID=mode_text_uuid,
-            WFTextActionText=mode_value,
-        )
-        add(
-            "is.workflow.actions.setvariable",
-            WFInput=token_attachment(action_output_ref(mode_text_uuid, "Text", [])),
-            WFVariableName="selectedMode",
-        )
-        is_video_uuid = new_uuid()
-        add(
-            "is.workflow.actions.gettext",
-            UUID=is_video_uuid,
-            WFTextActionText=is_video,
-        )
-        add(
-            "is.workflow.actions.setvariable",
-            WFInput=token_attachment(action_output_ref(is_video_uuid, "Text", [])),
-            WFVariableName="isVideoMode",
-        )
-    add(
-        "is.workflow.actions.choosefrommenu",
-        GroupingIdentifier=url_menu_group,
-        UUID=new_uuid(),
-        WFControlFlowMode=2,
-    )
-
-    # Otherwise: nenhum link encontrado
+    # Otherwise: nenhum link no Share Sheet ou Clipboard -> Menu inicial amigável
     add(
         "is.workflow.actions.conditional",
         GroupingIdentifier=has_url_group,
         WFControlFlowMode=1,
     )
 
-    nourl_menu_group = new_uuid()
+    home_menu_items = [
+        S["home_paste"],
+        S["home_setup"],
+        S["home_check_update"],
+        S["home_install_ashell"],
+        S["home_help"],
+        S["btn_cancel"],
+    ]
+    home_menu_group = new_uuid()
     add(
         "is.workflow.actions.choosefrommenu",
-        GroupingIdentifier=nourl_menu_group,
+        GroupingIdentifier=home_menu_group,
         WFControlFlowMode=0,
-        WFMenuPrompt="Nenhum link encontrado. O que deseja fazer?",
-        WFMenuItems=["Atualizar / Instalar motor (yt-dlp)", "Cancelar"],
+        WFMenuPrompt=f"{shortcut_name} v{SHORTCUT_VERSION}",
+        WFMenuItems=home_menu_items,
     )
+
+    # 2a. Colar link
     add(
         "is.workflow.actions.choosefrommenu",
-        GroupingIdentifier=nourl_menu_group,
+        GroupingIdentifier=home_menu_group,
         WFControlFlowMode=1,
-        WFMenuItemTitle="Atualizar / Instalar motor (yt-dlp)",
+        WFMenuItemTitle=S["home_paste"],
     )
-    update_text_uuid = new_uuid()
+    ask_url_uuid = new_uuid()
     add(
-        "is.workflow.actions.gettext",
-        UUID=update_text_uuid,
-        WFTextActionText="update",
+        "is.workflow.actions.ask",
+        UUID=ask_url_uuid,
+        CustomOutputName="pastedText",
+        WFAskActionDefaultAnswer="",
+        WFAskActionPrompt=S["paste_prompt"],
+        WFInputType="Text",
+    )
+    pasted_links_uuid = new_uuid()
+    add(
+        "is.workflow.actions.detect.link",
+        UUID=pasted_links_uuid,
+        CustomOutputName="pastedLinks",
+        WFInput=make_token_string([action_output_ref(ask_url_uuid, "pastedText", [])]),
+    )
+    pasted_first_uuid = new_uuid()
+    add(
+        "is.workflow.actions.getitemfromlist",
+        UUID=pasted_first_uuid,
+        CustomOutputName="pastedUrl",
+        WFItemSpecifier="First Item",
+        WFInput=token_attachment(action_output_ref(pasted_links_uuid, "pastedLinks")),
     )
     add(
         "is.workflow.actions.setvariable",
-        WFInput=token_attachment(action_output_ref(update_text_uuid, "Text", [])),
-        WFVariableName="selectedMode",
+        WFInput=token_attachment(action_output_ref(pasted_first_uuid, "pastedUrl", [])),
+        WFVariableName="targetUrl",
     )
-    update_is_video_uuid = new_uuid()
+    has_pasted_group = new_uuid()
     add(
-        "is.workflow.actions.gettext",
-        UUID=update_is_video_uuid,
-        WFTextActionText="0",
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=has_pasted_group,
+        WFControlFlowMode=0,
+        WFCondition=100,
+        WFInput={
+            "Type": "Variable",
+            "Variable": token_attachment(_coerce_string(variable_ref("targetUrl"))),
+        },
     )
     add(
-        "is.workflow.actions.setvariable",
-        WFInput=token_attachment(action_output_ref(update_is_video_uuid, "Text", [])),
-        WFVariableName="isVideoMode",
-    )
-    add(
-        "is.workflow.actions.choosefrommenu",
-        GroupingIdentifier=nourl_menu_group,
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=has_pasted_group,
         WFControlFlowMode=1,
-        WFMenuItemTitle="Cancelar",
+    )
+    add(
+        "is.workflow.actions.alert",
+        WFAlertActionTitle=shortcut_name,
+        WFAlertActionMessage=S["invalid_pasted_link"],
+        WFAlertActionCancelButtonShown=False,
     )
     add("is.workflow.actions.exit", WFResult={})
     add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=has_pasted_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
+    # 2b. Preparar / Atualizar motor
+    add(
         "is.workflow.actions.choosefrommenu",
-        GroupingIdentifier=nourl_menu_group,
+        GroupingIdentifier=home_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_setup"],
+    )
+    set_mode("update", "0")
+    skip_menu_one_uuid = new_uuid()
+    add("is.workflow.actions.gettext", UUID=skip_menu_one_uuid, WFTextActionText="1")
+    add(
+        "is.workflow.actions.setvariable",
+        WFInput=token_attachment(action_output_ref(skip_menu_one_uuid, "Text", [])),
+        WFVariableName="skipUrlMenu",
+    )
+
+    # 2c. Verificar atualização
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=home_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_check_update"],
+    )
+    add_check_update_flow()
+
+    # 2d. Instalar a-Shell mini
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=home_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_install_ashell"],
+    )
+    add_open_app_store()
+
+    # 2e. Como usar
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=home_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_help"],
+    )
+    add(
+        "is.workflow.actions.alert",
+        WFAlertActionTitle=shortcut_name,
+        WFAlertActionMessage=t("help_message"),
+        WFAlertActionCancelButtonShown=False,
+    )
+    add("is.workflow.actions.exit", WFResult={})
+
+    # 2f. Cancelar
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=home_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["btn_cancel"],
+    )
+    add("is.workflow.actions.exit", WFResult={})
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=home_menu_group,
         UUID=new_uuid(),
         WFControlFlowMode=2,
     )
@@ -574,14 +1039,157 @@ def build_shortcut_dict(
         WFControlFlowMode=2,
     )
 
-    # 3. Codifica URL como texto puro (evita fetch de página pelo Base64 Encode)
+    # 3. Seleção de qualidade (respeita Modo 1-Toque ou menu enxuto com Mais opções)
+    need_mode_menu_group = new_uuid()
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=need_mode_menu_group,
+        WFControlFlowMode=0,
+        WFCondition=4,
+        WFConditionalActionString="0",
+        WFInput={
+            "Type": "Variable",
+            "Variable": token_attachment(_coerce_string(variable_ref("skipUrlMenu"))),
+        },
+    )
+
+    one_tap_group = new_uuid()
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=one_tap_group,
+        WFControlFlowMode=0,
+        WFCondition=4,
+        WFConditionalActionString="1",
+        WFInput={
+            "Type": "Variable",
+            "Variable": token_attachment(
+                _coerce_string(action_output_ref(one_tap_pref_uuid, "oneTapPref"))
+            ),
+        },
+    )
+    set_mode("best", "1")
+
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=one_tap_group,
+        WFControlFlowMode=1,
+    )
+
+    main_menu_items = [
+        S["menu_best"],
+        S["menu_720"],
+        S["menu_mp3"],
+        S["menu_more"],
+    ]
+    url_menu_group = new_uuid()
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=url_menu_group,
+        WFControlFlowMode=0,
+        WFMenuPrompt=t("download_prompt"),
+        WFMenuItems=main_menu_items,
+    )
+
+    for label, mode_value, is_video in (
+        (S["menu_best"], "best", "1"),
+        (S["menu_720"], "720p", "1"),
+        (S["menu_mp3"], "mp3", "0"),
+    ):
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=url_menu_group,
+            WFControlFlowMode=1,
+            WFMenuItemTitle=label,
+        )
+        set_mode(mode_value, is_video)
+
+    # Mais opções...
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=url_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["menu_more"],
+    )
+    more_items = [
+        S["menu_1080"],
+        S["menu_m4a"],
+        S["menu_update"],
+        S["home_check_update"],
+        S["home_install_ashell"],
+    ]
+    more_menu_group = new_uuid()
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=more_menu_group,
+        WFControlFlowMode=0,
+        WFMenuPrompt=S["menu_more"],
+        WFMenuItems=more_items,
+    )
+    for label, mode_value, is_video in (
+        (S["menu_1080"], "1080p", "1"),
+        (S["menu_m4a"], "m4a", "0"),
+        (S["menu_update"], "update", "0"),
+    ):
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=more_menu_group,
+            WFControlFlowMode=1,
+            WFMenuItemTitle=label,
+        )
+        set_mode(mode_value, is_video)
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=more_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_check_update"],
+    )
+    add_check_update_flow()
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=more_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_install_ashell"],
+    )
+    add_open_app_store()
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=more_menu_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=url_menu_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=one_tap_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=need_mode_menu_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
+    # 4. Codifica URL como texto puro (evita fetch de página pelo Base64 Encode)
     url_enc_uuid = new_uuid()
     add(
         "is.workflow.actions.urlencode",
         UUID=url_enc_uuid,
         CustomOutputName="urlEncoded",
         WFEncodeMode="Encode",
-        WFInput=make_token_string([action_output_ref(target_url_uuid, "targetUrl", [])]),
+        WFInput=make_token_string([variable_ref("targetUrl", [])]),
     )
 
     def add_silent_video_save(video_url_ref: dict[str, Any], notif_body: str) -> None:
@@ -607,7 +1215,7 @@ def build_shortcut_dict(
         )
         add("is.workflow.actions.exit", WFResult={})
 
-    # 3b. Fast-paths silenciosos nativos (sem abrir a-Shell mini) para X, TikTok e Reddit em vídeo
+    # 4b. Fast-paths silenciosos nativos (sem abrir a-Shell mini) para X, TikTok e Reddit em vídeo
     fast_path_group = new_uuid()
     add(
         "is.workflow.actions.conditional",
@@ -629,7 +1237,7 @@ def build_shortcut_dict(
         CustomOutputName="xMatch",
         WFMatchTextCaseSensitive=False,
         WFMatchTextPattern=r"(?:x|twitter|fxtwitter|vxtwitter)\.com/[^/\s]+/status/(\d+)",
-        text=make_token_string([action_output_ref(target_url_uuid, "targetUrl", [])]),
+        text=make_token_string([variable_ref("targetUrl", [])]),
     )
     tweet_id_uuid = new_uuid()
     add(
@@ -727,7 +1335,7 @@ def build_shortcut_dict(
     )
     add_silent_video_save(
         action_output_ref(fx_video_url_uuid, "fxVideoUrl", []),
-        "Vídeo do X salvo no Fotos.",
+        S["notif_x_video"],
     )
     add(
         "is.workflow.actions.conditional",
@@ -797,7 +1405,7 @@ def build_shortcut_dict(
         "is.workflow.actions.notification",
         UUID=new_uuid(),
         WFNotificationActionTitle=shortcut_name,
-        WFNotificationActionBody="Foto(s) do X salva(s) no Fotos.",
+        WFNotificationActionBody=S["notif_x_photos"],
         WFNotificationActionSound=True,
     )
     add("is.workflow.actions.exit", WFResult={})
@@ -824,9 +1432,7 @@ def build_shortcut_dict(
         WFConditionalActionString="tiktok.com",
         WFInput={
             "Type": "Variable",
-            "Variable": token_attachment(
-                _coerce_string(action_output_ref(target_url_uuid, "targetUrl"))
-            ),
+            "Variable": token_attachment(_coerce_string(variable_ref("targetUrl"))),
         },
     )
     tik_resp_uuid = new_uuid()
@@ -912,7 +1518,7 @@ def build_shortcut_dict(
         "is.workflow.actions.notification",
         UUID=new_uuid(),
         WFNotificationActionTitle=shortcut_name,
-        WFNotificationActionBody="Foto(s) do TikTok salva(s) no Fotos.",
+        WFNotificationActionBody=S["notif_tiktok_photos"],
         WFNotificationActionSound=True,
     )
     add("is.workflow.actions.exit", WFResult={})
@@ -984,7 +1590,7 @@ def build_shortcut_dict(
     )
     add_silent_video_save(
         variable_ref("tikDirectUrl", []),
-        "Vídeo do TikTok salvo no Fotos.",
+        S["notif_tiktok_video"],
     )
     add(
         "is.workflow.actions.conditional",
@@ -1015,9 +1621,7 @@ def build_shortcut_dict(
         WFConditionalActionString="reddit.com",
         WFInput={
             "Type": "Variable",
-            "Variable": token_attachment(
-                _coerce_string(action_output_ref(target_url_uuid, "targetUrl"))
-            ),
+            "Variable": token_attachment(_coerce_string(variable_ref("targetUrl"))),
         },
     )
     vx_reddit_url_uuid = new_uuid()
@@ -1025,7 +1629,7 @@ def build_shortcut_dict(
         "is.workflow.actions.text.replace",
         UUID=vx_reddit_url_uuid,
         CustomOutputName="vxRedditUrl",
-        WFInput=make_token_string([action_output_ref(target_url_uuid, "targetUrl", [])]),
+        WFInput=make_token_string([variable_ref("targetUrl", [])]),
         WFReplaceTextCaseSensitive=False,
         WFReplaceTextFind=r"https?://(?:www\.|old\.|m\.)?reddit\.com",
         WFReplaceTextRegularExpression=True,
@@ -1087,7 +1691,7 @@ def build_shortcut_dict(
     )
     add_silent_video_save(
         action_output_ref(vx_video_url_uuid, "vxVideoUrl", []),
-        "Vídeo do Reddit salvo no Fotos.",
+        S["notif_reddit_video"],
     )
     add(
         "is.workflow.actions.conditional",
@@ -1110,7 +1714,40 @@ def build_shortcut_dict(
         WFControlFlowMode=2,
     )
 
-    # 4. Fallback universal (YouTube, Instagram Reels, etc.): grava downloader.py no a-Shell mini e executa
+    # 5. Verifica a-Shell mini com pwd antes de gravar e executar o motor universal
+    group_dir_raw_uuid = new_uuid()
+    add(
+        "AsheKube.app.a-Shell-mini.ExecuteCommandIntent",
+        UUID=group_dir_raw_uuid,
+        CustomOutputName="groupDirRaw",
+        ShowWhenRun=False,
+        command="pwd",
+        keepGoing=True,
+        openWindow="close",
+    )
+    group_dir_uuid = new_uuid()
+    add(
+        "is.workflow.actions.text.replace",
+        UUID=group_dir_uuid,
+        CustomOutputName="groupDir",
+        WFInput=make_token_string([action_output_ref(group_dir_raw_uuid, "groupDirRaw", [])]),
+        WFReplaceTextCaseSensitive=False,
+        WFReplaceTextFind=r"[\r\n]+",
+        WFReplaceTextRegularExpression=True,
+        WFReplaceTextReplace="",
+    )
+
+    has_ashell_group = new_uuid()
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=has_ashell_group,
+        WFControlFlowMode=0,
+        WFCondition=100,
+        WFInput={
+            "Type": "Variable",
+            "Variable": token_attachment(_coerce_string(action_output_ref(group_dir_uuid, "groupDir"))),
+        },
+    )
 
     script_text_uuid = new_uuid()
     add(
@@ -1138,31 +1775,6 @@ def build_shortcut_dict(
         overwrite=True,
     )
 
-    # Captura o caminho real do App Group (openWindow="close" sempre inicia em groupUrl)
-    group_dir_raw_uuid = new_uuid()
-    add(
-        "AsheKube.app.a-Shell-mini.ExecuteCommandIntent",
-        UUID=group_dir_raw_uuid,
-        CustomOutputName="groupDirRaw",
-        ShowWhenRun=False,
-        command="pwd",
-        keepGoing=True,
-        openWindow="close",
-    )
-    group_dir_uuid = new_uuid()
-    add(
-        "is.workflow.actions.text.replace",
-        UUID=group_dir_uuid,
-        CustomOutputName="groupDir",
-        WFInput=make_token_string([action_output_ref(group_dir_raw_uuid, "groupDirRaw", [])]),
-        WFReplaceTextCaseSensitive=False,
-        WFReplaceTextFind=r"[\r\n]+",
-        WFReplaceTextRegularExpression=True,
-        WFReplaceTextReplace="",
-    )
-
-    escaped_name = _shell_double_quote_inner(shortcut_name)
-
     # Verifica em segundo plano se as dependências já foram instaladas no container
     deps_marker_uuid = new_uuid()
     add(
@@ -1174,6 +1786,10 @@ def build_shortcut_dict(
         keepGoing=True,
         openWindow="close",
     )
+
+    escaped_name = _shell_double_quote_inner(shortcut_name)
+    shell_updating = _shell_double_quote_inner(t("shell_updating"))
+    shell_bootstrapping = _shell_double_quote_inner(t("shell_bootstrapping"))
 
     update_mode_group = new_uuid()
     add(
@@ -1194,11 +1810,11 @@ def build_shortcut_dict(
         UUID=cmd_update_uuid,
         WFTextActionText=make_token_string(
             [
-                f'clear\nhideKeyboard\ncd ~group\ncd "',
+                'clear\nhideKeyboard\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\necho "=== {escaped_name}: Atualizando motor ==="\n{PIP_INSTALL_CMD}\ncd ~group\ncd "',
+                f'"\necho "{shell_updating}"\n{PIP_INSTALL_CMD}\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --mode update --skip-pip',
+                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --lang {lang} --mode update --skip-pip',
             ]
         ),
     )
@@ -1237,7 +1853,7 @@ def build_shortcut_dict(
             [
                 'clear\nhideKeyboard\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --mode ',
+                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --lang {lang} --mode ',
                 variable_ref("selectedMode", []),
                 ' --url-enc "',
                 action_output_ref(url_enc_uuid, "urlEncoded", []),
@@ -1265,9 +1881,9 @@ def build_shortcut_dict(
             [
                 'clear\nhideKeyboard\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\necho "=== {escaped_name}: Instalando motor (1a execucao) ==="\n{PIP_INSTALL_CMD}\ncd ~group\ncd "',
+                f'"\necho "{shell_bootstrapping}"\n{PIP_INSTALL_CMD}\ncd ~group\ncd "',
                 action_output_ref(group_dir_uuid, "groupDir", []),
-                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --mode ',
+                f'"\npython3 droptape_ios.py --shortcut-name "{escaped_name}" --lang {lang} --mode ',
                 variable_ref("selectedMode", []),
                 ' --url-enc "',
                 action_output_ref(url_enc_uuid, "urlEncoded", []),
@@ -1304,6 +1920,48 @@ def build_shortcut_dict(
         openWindow="open",
     )
 
+    # Otherwise: a-Shell mini ausente ou não inicializado
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=has_ashell_group,
+        WFControlFlowMode=1,
+    )
+    missing_menu_group = new_uuid()
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=missing_menu_group,
+        WFControlFlowMode=0,
+        WFMenuPrompt=S["ashell_missing_prompt"],
+        WFMenuItems=[S["home_install_ashell"], S["btn_cancel"]],
+    )
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=missing_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_install_ashell"],
+    )
+    add_open_app_store()
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=missing_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["btn_cancel"],
+    )
+    add("is.workflow.actions.exit", WFResult={})
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=missing_menu_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
+    add(
+        "is.workflow.actions.conditional",
+        GroupingIdentifier=has_ashell_group,
+        UUID=new_uuid(),
+        WFControlFlowMode=2,
+    )
+
     return {
         "WFQuickActionSurfaces": [],
         "WFWorkflowActions": actions,
@@ -1314,7 +1972,15 @@ def build_shortcut_dict(
             "WFWorkflowIconGlyphNumber": 59693,
             "WFWorkflowIconStartColor": 3679049983,
         },
-        "WFWorkflowImportQuestions": [],
+        "WFWorkflowImportQuestions": [
+            {
+                "ActionIndex": 0,
+                "Category": "Parameter",
+                "DefaultValue": S["import_default"],
+                "ParameterKey": "WFTextActionText",
+                "Text": S["import_question"],
+            }
+        ],
         "WFWorkflowInputContentItemClasses": [
             "WFURLContentItem",
             "WFSafariWebPageContentItem",
@@ -1344,18 +2010,27 @@ def build_shortcut(
     build_dir: Path = DEFAULT_BUILD_DIR,
     skip_sign: bool = False,
     downloader_path: Path = DEFAULT_DOWNLOADER_PATH,
+    lang: str = "pt",
+    output_filename: str | None = None,
 ) -> Path:
     """Escreve o plist binário e opcionalmente assina o .shortcut no macOS."""
     build_dir.mkdir(parents=True, exist_ok=True)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    stem = (
+        Path(output_filename).stem
+        if output_filename
+        else (shortcut_name if lang == "pt" else f"{shortcut_name}-EN")
+    )
+
     downloader_source = downloader_path.read_text(encoding="utf-8")
     shortcut_dict = build_shortcut_dict(
         shortcut_name=shortcut_name,
         downloader_source=downloader_source,
+        lang=lang,
     )
 
-    unsigned_path = build_dir / f"{shortcut_name}.unsigned.shortcut"
+    unsigned_path = build_dir / f"{stem}.unsigned.shortcut"
     with unsigned_path.open("wb") as fh:
         plistlib.dump(shortcut_dict, fh, fmt=plistlib.FMT_BINARY)
 
@@ -1366,15 +2041,16 @@ def build_shortcut(
     if not shortcuts_bin:
         raise RuntimeError("Utilitário 'shortcuts' não encontrado no macOS.")
 
-    signed_path = output_dir / f"{shortcut_name}.shortcut"
+    signed_name = output_filename or f"{stem}.shortcut"
+    signed_path = output_dir / signed_name
     # O daemon de assinatura do macOS (shortcuts sign) pode falhar ao escrever direto
     # em volumes externos ou /var/folders; assinamos via staging em /tmp e movemos o resultado.
     stage_parent = "/private/tmp" if Path("/private/tmp").is_dir() else ("/tmp" if Path("/tmp").is_dir() else None)
     with tempfile.TemporaryDirectory(dir=stage_parent) as tmp_dir:
         tmp_root = Path(tmp_dir).resolve()
         os.chmod(tmp_root, 0o755)
-        tmp_in = tmp_root / f"{shortcut_name}.unsigned.shortcut"
-        tmp_out = tmp_root / f"{shortcut_name}.shortcut"
+        tmp_in = tmp_root / f"{stem}.unsigned.shortcut"
+        tmp_out = tmp_root / signed_name
         shutil.copyfile(unsigned_path, tmp_in)
         os.chmod(tmp_in, 0o644)
         proc = subprocess.run(
@@ -1408,6 +2084,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Compila e assina o atalho iOS do DropTape.")
     parser.add_argument("--name", default="DropTape", help="Nome do atalho (padrão: DropTape).")
     parser.add_argument(
+        "--lang",
+        default="pt",
+        choices=["pt", "en"],
+        help="Idioma da interface do atalho (pt ou en).",
+    )
+    parser.add_argument(
+        "--all-langs",
+        action="store_true",
+        help="Gera as duas versões assinadas (PT-BR e EN).",
+    )
+    parser.add_argument(
         "--skip-sign",
         action="store_true",
         help="Gera apenas o arquivo .unsigned.shortcut sem assinar com o macOS.",
@@ -1427,13 +2114,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    result = build_shortcut(
-        shortcut_name=args.name,
-        output_dir=Path(args.output_dir),
-        build_dir=Path(args.build_dir),
-        skip_sign=args.skip_sign,
-    )
-    print(f"Atalho gerado: {result}")
+    langs = ["pt", "en"] if args.all_langs else [args.lang]
+    for lang in langs:
+        result = build_shortcut(
+            shortcut_name=args.name,
+            output_dir=Path(args.output_dir),
+            build_dir=Path(args.build_dir),
+            skip_sign=args.skip_sign,
+            lang=lang,
+        )
+        print(f"Atalho gerado ({lang}): {result}")
     return 0
 
 

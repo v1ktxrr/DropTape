@@ -14,34 +14,33 @@ Frente mobile do projeto para baixar vídeos e áudios diretamente pelo menu **C
 
 ## Como gerar e instalar no iPhone
 
-No Mac, gere o arquivo `.shortcut` assinado:
+No Mac, gere os arquivos `.shortcut` assinados (PT-BR e EN):
 
 ```bash
-python3 ios-shortcut/scripts/build_shortcut.py --name DropTape
+python3 ios-shortcut/scripts/build_shortcut.py --name DropTape --all-langs
 ```
 
-> Para gerar com outro nome (que também será exibido no Share Sheet do iPhone), basta trocar o parâmetro `--name`, por exemplo:
-> ```bash
-> python3 ios-shortcut/scripts/build_shortcut.py --name MeuNome
-> ```
+Ou gere apenas um idioma (`--lang pt` ou `--lang en`) e, se quiser, um nome personalizado (`--name`):
 
-O arquivo pronto ficará em `ios-shortcut/dist/<Nome>.shortcut`.
+```bash
+python3 ios-shortcut/scripts/build_shortcut.py --name MeuNome --lang pt
+```
+
+Os arquivos prontos ficarão em `ios-shortcut/dist/DropTape.shortcut` (PT-BR) e `ios-shortcut/dist/DropTape-EN.shortcut` (Inglês).
 
 1. Envie o arquivo `.shortcut` para o iPhone via **AirDrop** ou **iCloud Drive**.
-2. Toque no arquivo no iPhone e clique em **Adicionar Atalho**.
-3. Na primeira execução, escolha **Atualizar / Instalar motor (yt-dlp)** (ou compartilhe qualquer link direto) para que o script instale automaticamente `yt-dlp`, `yt-dlp-ejs`, `yt-dlp-apple-webkit-jsi` e `mutagen` dentro do `a-Shell mini`.
+2. Toque no arquivo no iPhone e clique em **Adicionar Atalho** — na tela de boas-vindas, escolha se prefere **perguntar qualidade sempre** ou ativar o **Modo 1-Toque** (digite `1` para baixar vídeo direto na melhor qualidade sem menu).
+3. Na primeira execução para YouTube/Instagram, o script prepara automaticamente `yt-dlp`, `yt-dlp-ejs`, `yt-dlp-apple-webkit-jsi` e `mutagen` dentro do `a-Shell mini` (ou exibe um botão direto para a App Store caso o `a-Shell mini` ainda não esteja instalado).
 4. Quando o iOS pedir permissão para salvar no **Fotos**, **Arquivos** e retornar ao app **Atalhos**, toque em **Sempre Permitir**.
 
 ## Como usar no iPhone
 
-- **Pelo botão Compartilhar (YouTube, Instagram, TikTok, X, Reddit, Safari, etc.):** toque em **Compartilhar** → selecione **DropTape** (ou o nome escolhido no `--name`) → escolha o preset:
-  - `Melhor qualidade (Vídeo / Foto)`
-  - `Vídeo — 1080p`
-  - `Vídeo — 720p`
-  - `Só Áudio — M4A`
-  - `Só Áudio — MP3`
-  - `Atualizar motor (yt-dlp)`
-- **Sem abrir o menu de compartilhamento:** copie o link e execute o atalho direto pelo app **Atalhos** (ele lê a Área de Transferência automaticamente).
+- **Pelo botão Compartilhar (YouTube, Instagram, TikTok, X, Reddit, Safari, etc.):** toque em **Compartilhar** → selecione **DropTape** → escolha no menu enxuto:
+  - `🎬 Baixar Vídeo (Melhor)`
+  - `📱 Vídeo Leve (720p)`
+  - `🎵 Só Áudio (MP3)`
+  - `⚙️ Mais opções...` (`1080p`, `M4A Apple`, `Atualizar motor (yt-dlp)`, `Verificar atualização`, `Instalar a-Shell mini`)
+- **Direto pelo app Atalhos (sem link copiado):** abre um menu amigável com **Colar link**, **Preparar / Atualizar motor**, **Verificar atualização** (checa novas releases no GitHub) e **Como usar**.
 
 ### Onde os arquivos são salvos
 

@@ -606,6 +606,66 @@ class DownloaderTests(unittest.TestCase):
         self.assertEqual(err_json["bt_cb"], "1")
         self.assertEqual(err_json["status"], "error")
 
+    def test_translate_user_error_and_version_check(self) -> None:
+        self.assertIn(
+            "privado",
+            downloader.translate_user_error(RuntimeError("Private video. Sign in if you've been granted access"), lang="pt").lower(),
+        )
+        self.assertIn(
+            "private",
+            downloader.translate_user_error(RuntimeError("This video is private"), lang="en").lower(),
+        )
+        self.assertIn(
+            "conexão",
+            downloader.translate_user_error(RuntimeError("<urlopen error [Errno 8] nodename nor servname provided>"), lang="pt").lower(),
+        )
+        self.assertIn(
+            "connection",
+            downloader.translate_user_error(RuntimeError("Operation timed out"), lang="en").lower(),
+        )
+        self.assertIn(
+            "indisponível",
+            downloader.translate_user_error(RuntimeError("Video unavailable"), lang="pt").lower(),
+        )
+        self.assertIn(
+            "player",
+            downloader.translate_user_error(RuntimeError("ERROR: Unable to extract signature"), lang="en").lower(),
+        )
+        self.assertIn(
+            "cookies.txt",
+            downloader.translate_user_error(RuntimeError("Use cookies.txt para continuar"), lang="en"),
+        )
+
+        # check_latest_shortcut_version: nova versão vs mesma versão vs erro de rede
+        cm_newer = mock.MagicMock()
+        cm_newer.__enter__.return_value.read.return_value = json.dumps({"tag_name": "v1.2.0"}).encode("utf-8")
+        with mock.patch("downloader.urllib.request.urlopen", return_value=cm_newer):
+            self.assertEqual(downloader.check_latest_shortcut_version("1.1.0"), "v1.2.0")
+
+        cm_same = mock.MagicMock()
+        cm_same.__enter__.return_value.read.return_value = json.dumps({"tag_name": "v1.1.0"}).encode("utf-8")
+        with mock.patch("downloader.urllib.request.urlopen", return_value=cm_same):
+            self.assertIsNone(downloader.check_latest_shortcut_version("1.1.0"))
+
+        with mock.patch("downloader.urllib.request.urlopen", side_effect=OSError("offline")):
+            self.assertIsNone(downloader.check_latest_shortcut_version("1.1.0"))
+
+        # CLI em inglês com aviso de versão nova disponível
+        buf_en = io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, mock.patch(
+            "downloader.install_or_update_dependencies", return_value="2026.12.15"
+        ), mock.patch(
+            "downloader.check_latest_shortcut_version", return_value="v1.2.0"
+        ), redirect_stdout(buf_en):
+            rc_en = downloader.main(
+                ["--shortcut-name", "DropTape", "--lang", "en", "--mode", "update", "--base-dir", tmp, "--no-callback"]
+            )
+        self.assertEqual(rc_en, 0)
+        out_en = json.loads(buf_en.getvalue().strip().splitlines()[-1])
+        self.assertEqual(out_en["status"], "updated")
+        self.assertIn("Engine updated successfully", out_en["message"])
+        self.assertIn("v1.2.0", out_en["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

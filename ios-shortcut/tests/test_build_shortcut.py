@@ -37,24 +37,7 @@ def _iter_action_output_refs(obj):
 
 
 class BuildShortcutTests(unittest.TestCase):
-    def test_share_sheet_and_top_level_metadata(self) -> None:
-        plist = build_shortcut.build_shortcut_dict(shortcut_name="DropTape")
-        self.assertIn("ActionExtension", plist["WFWorkflowTypes"])
-        self.assertTrue(plist["WFWorkflowHasShortcutInputVariables"])
-        self.assertEqual(
-            plist["WFWorkflowNoInputBehavior"]["Name"],
-            "WFWorkflowNoInputBehaviorGetClipboard",
-        )
-        for cls in (
-            "WFURLContentItem",
-            "WFSafariWebPageContentItem",
-            "WFStringContentItem",
-            "WFAVAssetContentItem",
-        ):
-            self.assertIn(cls, plist["WFWorkflowInputContentItemClasses"])
-
-    def test_balanced_control_flow_and_valid_references(self) -> None:
-        plist = build_shortcut.build_shortcut_dict(shortcut_name="DropTape")
+    def _assert_structural_invariants(self, plist: dict) -> None:
         actions = plist["WFWorkflowActions"]
 
         stack: list[tuple[str, str]] = []
@@ -99,157 +82,200 @@ class BuildShortcutTests(unittest.TestCase):
 
         self.assertEqual(stack, [], "Blocos condicionais/menu não fechados")
 
-    def test_ashell_mini_intents_and_embedded_script(self) -> None:
-        plist = build_shortcut.build_shortcut_dict(shortcut_name="BaixaTudo")
-        actions = plist["WFWorkflowActions"]
-        by_ident: dict[str, list[dict]] = {}
-        for a in actions:
-            by_ident.setdefault(a["WFWorkflowActionIdentifier"], []).append(
-                a["WFWorkflowActionParameters"]
+    def test_share_sheet_and_top_level_metadata(self) -> None:
+        for lang in ("pt", "en"):
+            plist = build_shortcut.build_shortcut_dict(shortcut_name="DropTape", lang=lang)
+            self.assertIn("ActionExtension", plist["WFWorkflowTypes"])
+            self.assertTrue(plist["WFWorkflowHasShortcutInputVariables"])
+            self.assertEqual(
+                plist["WFWorkflowNoInputBehavior"]["Name"],
+                "WFWorkflowNoInputBehaviorGetClipboard",
+            )
+            for cls in (
+                "WFURLContentItem",
+                "WFSafariWebPageContentItem",
+                "WFStringContentItem",
+                "WFAVAssetContentItem",
+            ):
+                self.assertIn(cls, plist["WFWorkflowInputContentItemClasses"])
+
+            # Import Question aponta para a ação 0 (oneTapPref)
+            questions = plist["WFWorkflowImportQuestions"]
+            self.assertEqual(len(questions), 1)
+            q = questions[0]
+            self.assertEqual(q["ActionIndex"], 0)
+            self.assertEqual(q["ParameterKey"], "WFTextActionText")
+            self.assertTrue(q["Text"].strip())
+            self.assertTrue(q["DefaultValue"].strip())
+            first_action = plist["WFWorkflowActions"][0]
+            self.assertEqual(first_action["WFWorkflowActionIdentifier"], "is.workflow.actions.gettext")
+            self.assertEqual(
+                first_action["WFWorkflowActionParameters"]["WFTextActionText"],
+                q["DefaultValue"],
             )
 
-        get_files = by_ident["AsheKube.app.a-Shell-mini.GetFileIntent"]
-        self.assertEqual(len(get_files), 2)
-        self.assertTrue(all(g["copyFile"] is True for g in get_files))
-        self.assertTrue(all(g["errorIfNotFound"] is True for g in get_files))
+    def test_balanced_control_flow_and_valid_references(self) -> None:
+        for lang in ("pt", "en"):
+            plist = build_shortcut.build_shortcut_dict(shortcut_name="DropTape", lang=lang)
+            self._assert_structural_invariants(plist)
 
-        put_files = by_ident["AsheKube.app.a-Shell-mini.PutFileIntent"]
-        self.assertEqual(len(put_files), 1)
-        self.assertIs(put_files[0]["overwrite"], True)
+    def test_ashell_mini_intents_ux_menus_and_autoupdate(self) -> None:
+        for lang in ("pt", "en"):
+            plist = build_shortcut.build_shortcut_dict(shortcut_name="BaixaTudo", lang=lang)
+            actions = plist["WFWorkflowActions"]
+            by_ident: dict[str, list[dict]] = {}
+            for a in actions:
+                by_ident.setdefault(a["WFWorkflowActionIdentifier"], []).append(
+                    a["WFWorkflowActionParameters"]
+                )
 
-        execs = by_ident["AsheKube.app.a-Shell-mini.ExecuteCommandIntent"]
-        self.assertEqual(len(execs), 4)
-        self.assertEqual(execs[0]["openWindow"], "close")
-        self.assertEqual(execs[0]["command"], "rm -rf DropTape/dl_*")
-        self.assertEqual(execs[1]["openWindow"], "close")
-        self.assertEqual(execs[1]["command"], "pwd")
-        self.assertEqual(execs[2]["openWindow"], "close")
-        self.assertEqual(execs[2]["command"], "ls DropTape/.deps_ok")
-        self.assertEqual(execs[3]["openWindow"], "open")
-        self.assertEqual(execs[3]["command"]["WFSerializationType"], "WFTextTokenAttachment")
-        self.assertEqual(execs[3]["command"]["Value"]["VariableName"], "runCommand")
+            get_files = by_ident["AsheKube.app.a-Shell-mini.GetFileIntent"]
+            self.assertEqual(len(get_files), 2)
+            self.assertTrue(all(g["copyFile"] is True for g in get_files))
+            self.assertTrue(all(g["errorIfNotFound"] is True for g in get_files))
 
-        downloader_src = (SRC_DIR / "downloader.py").read_text(encoding="utf-8")
-        texts = [p["WFTextActionText"] for p in by_ident["is.workflow.actions.gettext"]]
-        self.assertIn(downloader_src, texts)
+            put_files = by_ident["AsheKube.app.a-Shell-mini.PutFileIntent"]
+            self.assertEqual(len(put_files), 1)
+            self.assertIs(put_files[0]["overwrite"], True)
 
-        # Verifica propagação do --name customizado
-        menus = by_ident["is.workflow.actions.choosefrommenu"]
-        prompts = [m.get("WFMenuPrompt", "") for m in menus if m.get("WFControlFlowMode") == 0]
-        self.assertIn("Baixar com BaixaTudo", prompts)
+            execs = by_ident["AsheKube.app.a-Shell-mini.ExecuteCommandIntent"]
+            self.assertEqual(len(execs), 4)
+            self.assertEqual(execs[0]["openWindow"], "close")
+            self.assertEqual(execs[0]["command"], "rm -rf DropTape/dl_*")
+            self.assertEqual(execs[1]["openWindow"], "close")
+            self.assertEqual(execs[1]["command"], "pwd")
+            self.assertEqual(execs[2]["openWindow"], "close")
+            self.assertEqual(execs[2]["command"], "ls DropTape/.deps_ok")
+            self.assertEqual(execs[3]["openWindow"], "open")
+            self.assertEqual(execs[3]["command"]["WFSerializationType"], "WFTextTokenAttachment")
+            self.assertEqual(execs[3]["command"]["Value"]["VariableName"], "runCommand")
 
-        cmd_tokens = [
-            t["Value"]["string"]
-            for t in texts
-            if isinstance(t, dict)
-        ]
-        self.assertTrue(
-            any(
-                "pip install --upgrade --only-binary=:all:" in s and "--mode update --skip-pip" in s
-                for s in cmd_tokens
+            # pwd precisa rodar ANTES de PutFileIntent para detectar ausência do a-Shell mini
+            pwd_idx = next(
+                i
+                for i, a in enumerate(actions)
+                if a["WFWorkflowActionIdentifier"] == "AsheKube.app.a-Shell-mini.ExecuteCommandIntent"
+                and a["WFWorkflowActionParameters"].get("command") == "pwd"
             )
-        )
-        self.assertTrue(any('--shortcut-name "BaixaTudo"' in s for s in cmd_tokens))
-        self.assertTrue(any("--url-enc" in s for s in cmd_tokens))
-        self.assertFalse(any("--url-b64" in s for s in cmd_tokens))
-        self.assertTrue(
-            any(
-                "pip install --upgrade --only-binary=:all:" not in s and "python3 droptape_ios.py" in s
-                for s in cmd_tokens
+            put_idx = next(
+                i
+                for i, a in enumerate(actions)
+                if a["WFWorkflowActionIdentifier"] == "AsheKube.app.a-Shell-mini.PutFileIntent"
             )
-        )
-        self.assertTrue(
-            any(
-                "pip install --upgrade --only-binary=:all:" in s and "python3 droptape_ios.py" in s
-                for s in cmd_tokens
+            self.assertLess(pwd_idx, put_idx)
+
+            # Link de fallback da App Store presente
+            urls = [p.get("WFURLActionURL", "") for p in by_ident["is.workflow.actions.url"]]
+            self.assertIn(build_shortcut.ASHELL_APPSTORE_URL, urls)
+
+            # Home Menu tem Ask for Input para colar link
+            asks = by_ident["is.workflow.actions.ask"]
+            self.assertEqual(len(asks), 1)
+
+            # Checagem automática de atualização via GitHub Releases
+            dl_urls = [
+                p["WFURL"]["Value"]["string"]
+                for p in by_ident["is.workflow.actions.downloadurl"]
+            ]
+            self.assertTrue(any(build_shortcut.GITHUB_RELEASES_API in u for u in dl_urls))
+
+            matches = [p.get("WFMatchTextPattern", "") for p in by_ident["is.workflow.actions.text.match"]]
+            self.assertTrue(any("icloud\\.com/shortcuts" in pat for pat in matches))
+
+            # Menu principal enxuto (4 itens) + Mais opções
+            menus = by_ident["is.workflow.actions.choosefrommenu"]
+            expected_prompt = (
+                "Baixar com BaixaTudo" if lang == "pt" else "Download with BaixaTudo"
             )
-        )
-        run_cmds = [s for s in cmd_tokens if "python3 droptape_ios.py" in s]
-        self.assertEqual(len(run_cmds), 3)
-        for cmd in run_cmds:
-            self.assertIn("cd ~group", cmd)
-            self.assertIn('cd "', cmd)
-            self.assertLess(cmd.index("cd ~group"), cmd.index("python3 droptape_ios.py"))
-            if "pip install --upgrade --only-binary=:all:" in cmd:
-                pip_idx = cmd.index("pip install --upgrade --only-binary=:all:")
-                self.assertIn("cd ~group", cmd[pip_idx:])
+            main_menu = next(
+                m for m in menus if m.get("WFControlFlowMode") == 0 and m.get("WFMenuPrompt") == expected_prompt
+            )
+            self.assertEqual(len(main_menu["WFMenuItems"]), 4)
+            expected_first = "🎬 Baixar Vídeo (Melhor)" if lang == "pt" else "🎬 Download Video (Best)"
+            self.assertEqual(main_menu["WFMenuItems"][0], expected_first)
 
-        self.assertNotIn("is.workflow.actions.base64encode", by_ident)
-        url_encodes = [
-            p
-            for p in by_ident["is.workflow.actions.urlencode"]
-            if p.get("WFEncodeMode") == "Encode"
-        ]
-        self.assertEqual(len(url_encodes), 1)
-        self.assertEqual(url_encodes[0]["WFInput"]["WFSerializationType"], "WFTextTokenString")
+            downloader_src = (SRC_DIR / "downloader.py").read_text(encoding="utf-8")
+            texts = [p["WFTextActionText"] for p in by_ident["is.workflow.actions.gettext"]]
+            self.assertIn(downloader_src, texts)
 
-        # Verifica fast-paths silenciosos nativos antes de acionar PutFileIntent (a-Shell mini)
-        put_idx = next(
-            i for i, a in enumerate(actions) if a["WFWorkflowActionIdentifier"] == "AsheKube.app.a-Shell-mini.PutFileIntent"
-        )
-        dl_urls_before_ashell = [
-            a["WFWorkflowActionParameters"]["WFURL"]["Value"]["string"]
-            for a in actions[:put_idx]
-            if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.downloadurl"
-        ]
-        self.assertTrue(any("https://api.fxtwitter.com/status/" in u for u in dl_urls_before_ashell))
-        self.assertTrue(any("https://www.tikwm.com/api/?url=" in u for u in dl_urls_before_ashell))
-        replaces_before_ashell = [
-            a["WFWorkflowActionParameters"].get("WFReplaceTextReplace", "")
-            for a in actions[:put_idx]
-            if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.text.replace"
-        ]
-        self.assertIn("https://vxreddit.com", replaces_before_ashell)
-        repeats_before_ashell = [
-            a
-            for a in actions[:put_idx]
-            if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.repeat.each"
-            and a["WFWorkflowActionParameters"].get("WFControlFlowMode") == 0
-        ]
-        # 1 no callback (file_paths) + 1 fotos do X + 1 fotos do TikTok
-        self.assertEqual(len(repeats_before_ashell), 3)
-        saves_before_ashell = [
-            a for a in actions[:put_idx] if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.savetocameraroll"
-        ]
-        # 1 callback + 2 X (vídeo e fotos) + 2 TikTok (fotos e vídeo) + 1 Reddit
-        self.assertEqual(len(saves_before_ashell), 6)
-        first_menu = next(
-            m for m in menus if m.get("WFControlFlowMode") == 0 and "Baixar com" in m.get("WFMenuPrompt", "")
-        )
-        self.assertEqual(first_menu["WFMenuItems"][0], "Melhor qualidade (Vídeo / Foto)")
+            cmd_tokens = [t["Value"]["string"] for t in texts if isinstance(t, dict)]
+            self.assertTrue(
+                any(
+                    "pip install -q --upgrade --only-binary=:all:" in s and "--mode update --skip-pip" in s
+                    for s in cmd_tokens
+                )
+            )
+            self.assertTrue(any('--shortcut-name "BaixaTudo"' in s for s in cmd_tokens))
+            self.assertTrue(any(f"--lang {lang}" in s for s in cmd_tokens))
+            self.assertTrue(any("--url-enc" in s for s in cmd_tokens))
+            self.assertFalse(any("--url-b64" in s for s in cmd_tokens))
 
-    def test_build_and_sign_shortcut_cli(self) -> None:
+            run_cmds = [s for s in cmd_tokens if "python3 droptape_ios.py" in s]
+            self.assertEqual(len(run_cmds), 3)
+            for cmd in run_cmds:
+                self.assertIn("cd ~group", cmd)
+                self.assertIn('cd "', cmd)
+                self.assertIn(f"--lang {lang}", cmd)
+                self.assertLess(cmd.index("cd ~group"), cmd.index("python3 droptape_ios.py"))
+                if "pip install -q --upgrade --only-binary=:all:" in cmd:
+                    pip_idx = cmd.index("pip install -q --upgrade --only-binary=:all:")
+                    self.assertIn("cd ~group", cmd[pip_idx:])
+
+            self.assertNotIn("is.workflow.actions.base64encode", by_ident)
+            url_encodes = [
+                p
+                for p in by_ident["is.workflow.actions.urlencode"]
+                if p.get("WFEncodeMode") == "Encode"
+            ]
+            self.assertEqual(len(url_encodes), 1)
+            self.assertEqual(url_encodes[0]["WFInput"]["WFSerializationType"], "WFTextTokenString")
+
+            # Fast-paths silenciosos antes do a-Shell mini
+            dl_urls_before_ashell = [
+                a["WFWorkflowActionParameters"]["WFURL"]["Value"]["string"]
+                for a in actions[:pwd_idx]
+                if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.downloadurl"
+            ]
+            self.assertTrue(any("https://api.fxtwitter.com/status/" in u for u in dl_urls_before_ashell))
+            self.assertTrue(any("https://www.tikwm.com/api/?url=" in u for u in dl_urls_before_ashell))
+
+    def test_build_and_sign_shortcut_cli_both_langs(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            unsigned = build_shortcut.build_shortcut(
-                shortcut_name="DropTape",
-                output_dir=tmp_path / "dist",
-                build_dir=tmp_path / "build",
-                skip_sign=True,
-            )
-            self.assertTrue(unsigned.exists())
-            parsed = plistlib.loads(unsigned.read_bytes())
-            self.assertIn("WFWorkflowActions", parsed)
-
-            if shutil.which("shortcuts"):
-                signed = build_shortcut.build_shortcut(
+            for lang, expected_name in (("pt", "DropTape.shortcut"), ("en", "DropTape-EN.shortcut")):
+                unsigned = build_shortcut.build_shortcut(
                     shortcut_name="DropTape",
                     output_dir=tmp_path / "dist",
                     build_dir=tmp_path / "build",
-                    skip_sign=False,
+                    skip_sign=True,
+                    lang=lang,
                 )
-                self.assertTrue(signed.exists())
-                self.assertGreater(signed.stat().st_size, 1000)
-                raw = signed.read_bytes()
-                self.assertEqual(raw[:4], b"AEA1")
-                auth_len = struct.unpack("<I", raw[8:12])[0]
-                auth = plistlib.loads(raw[12 : 12 + auth_len])
-                chain = auth.get("SigningCertificateChain")
-                self.assertIsInstance(chain, list)
-                self.assertTrue(chain)
-                self.assertTrue(all(isinstance(item, bytes) for item in chain))
-                self.assertEqual(signed.stat().st_mode & 0o777, 0o644)
-                self.assertFalse((tmp_path / "build" / "DropTape.unsigned.shortcut").exists())
+                self.assertTrue(unsigned.exists())
+                parsed = plistlib.loads(unsigned.read_bytes())
+                self.assertIn("WFWorkflowActions", parsed)
+                self.assertTrue(parsed["WFWorkflowImportQuestions"])
+
+                if shutil.which("shortcuts"):
+                    signed = build_shortcut.build_shortcut(
+                        shortcut_name="DropTape",
+                        output_dir=tmp_path / "dist",
+                        build_dir=tmp_path / "build",
+                        skip_sign=False,
+                        lang=lang,
+                    )
+                    self.assertEqual(signed.name, expected_name)
+                    self.assertTrue(signed.exists())
+                    self.assertGreater(signed.stat().st_size, 1000)
+                    raw = signed.read_bytes()
+                    self.assertEqual(raw[:4], b"AEA1")
+                    auth_len = struct.unpack("<I", raw[8:12])[0]
+                    auth = plistlib.loads(raw[12 : 12 + auth_len])
+                    chain = auth.get("SigningCertificateChain")
+                    self.assertIsInstance(chain, list)
+                    self.assertTrue(chain)
+                    self.assertTrue(all(isinstance(item, bytes) for item in chain))
+                    self.assertEqual(signed.stat().st_mode & 0o777, 0o644)
+                    self.assertFalse((tmp_path / "build" / f"{signed.stem}.unsigned.shortcut").exists())
 
 
 if __name__ == "__main__":
