@@ -25,11 +25,13 @@
 </p>
 
 <p>
-  <a href="#-tutorial-para-iphone-sem-precisar-de-pc"><strong>📱 Instalar no iPhone</strong></a>
+  <a href="https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead"><strong>📱 Instalar no iPhone (1 toque iCloud)</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="#-tutorial-para-iphone-sem-precisar-de-pc"><strong>📖 Guia iPhone</strong></a>
   &nbsp;&bull;&nbsp;
   <a href="#-tutorial-para-mac-chrome-brave-arc-edge"><strong>💻 Instalar no Mac</strong></a>
   &nbsp;&bull;&nbsp;
-  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Baixar Release v1.0.0</strong></a>
+  <a href="https://github.com/v1ktxrr/DropTape/releases/latest"><strong>⬇️ Release v1.0.0</strong></a>
 </p>
 
 </div>
@@ -75,9 +77,7 @@ O DropTape segue a identidade visual **Arcade Tape Deck** (Pixel Art Synthwave).
 
 ## 📱 Tutorial para iPhone (Sem Precisar de PC)
 
-Baixe vídeos e fotos direto pelo botão **Compartilhar** dentro do YouTube, Instagram, TikTok, X, Facebook, Reddit ou Safari.
-
-> **Em breve:** Vamos publicar aqui o link direto do iCloud Shortcuts (instalação com 1 toque). Por enquanto, você instala o arquivo `.shortcut` assinado direto pelo Safari do iPhone em menos de 2 minutos.
+Baixe vídeos e fotos direto pelo botão **Compartilhar** dentro do YouTube, Instagram, TikTok, X, Facebook, Reddit ou Safari — com instalação em 1 toque pelo iCloud.
 
 ### O que você precisa (tudo gratuito)
 
@@ -89,10 +89,9 @@ Baixe vídeos e fotos direto pelo botão **Compartilhar** dentro do YouTube, Ins
 1. **Instale e abra o `a-Shell mini` uma vez:**
    - Baixe o **[a-Shell mini](https://apps.apple.com/app/a-shell-mini/id1543537943)** na App Store.
    - Abra o app **uma única vez** após instalar (espere alguns segundos para ele inicializar as pastas internas) e pode fechar.
-2. **Baixe e adicione o atalho DropTape:**
-   - Pelo Safari do iPhone, acesse **[GitHub Releases (Última versão)](https://github.com/v1ktxrr/DropTape/releases/latest)** e toque em **`DropTape.shortcut`** para baixar.
-   - Toque no arquivo baixado na barra de downloads do Safari (ou abra **Arquivos** → **Downloads** → toque em `DropTape.shortcut`).
-   - Toque em **Adicionar Atalho**.
+2. **Adicione o atalho DropTape (1 toque via iCloud):**
+   - No iPhone, toque em **[Instalar Atalho DropTape via iCloud](https://www.icloud.com/shortcuts/90d688a096644a98b539c665b00bcead)** → toque em **Obter Atalho** → **Adicionar Atalho**.
+   - *(Prefere instalar pelo arquivo offline? Baixe `DropTape.shortcut` em [GitHub Releases](https://github.com/v1ktxrr/DropTape/releases/latest), toque nele nos Downloads do Safari ou em Arquivos e escolha **Adicionar Atalho**.)*
 3. **Configuração inicial (apenas na 1ª vez):**
    - Abra o app **Atalhos** e toque em **DropTape** (ou compartilhe qualquer vídeo com ele).
    - Na primeira vez, escolha **`Atualizar motor (yt-dlp)`** para ele instalar automaticamente o `yt-dlp` e os módulos auxiliares dentro do `a-Shell mini`.
