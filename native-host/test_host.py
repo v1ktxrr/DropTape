@@ -3,7 +3,9 @@ import os
 import struct
 import subprocess
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(__file__))
 import droptape_host
@@ -221,6 +223,219 @@ class DropTapeHostTests(unittest.TestCase):
             droptape_host.build_open_folder_command("/home/victor/Downloads", "linux"),
             ["xdg-open", "/home/victor/Downloads"],
         )
+
+    def test_youtube_url_and_error_helpers(self):
+        self.assertTrue(droptape_host.is_youtube_url("https://www.youtube.com/watch?v=VIDIWyLEFIE"))
+        self.assertTrue(droptape_host.is_youtube_url("https://m.youtube.com/watch?v=VIDIWyLEFIE"))
+        self.assertTrue(droptape_host.is_youtube_url("https://youtu.be/VIDIWyLEFIE"))
+        self.assertTrue(droptape_host.is_youtube_url("https://www.youtube-nocookie.com/embed/VIDIWyLEFIE"))
+        self.assertFalse(droptape_host.is_youtube_url("https://vimeo.com/123456"))
+        self.assertFalse(droptape_host.is_youtube_url("https://notyoutube.com/watch?v=123"))
+
+        self.assertTrue(
+            droptape_host.is_auth_or_bot_error(
+                "[youtube] VIDIWyLEFIE: Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser"
+            )
+        )
+        self.assertTrue(
+            droptape_host.is_auth_or_bot_error(
+                "[youtube] VIDIWyLEFIE: Sign in to confirm you're not a bot."
+            )
+        )
+        self.assertTrue(droptape_host.is_auth_or_bot_error("LOGIN_REQUIRED"))
+        self.assertFalse(droptape_host.is_auth_or_bot_error("Video unavailable"))
+
+        self.assertTrue(droptape_host.is_format_unavailable_error("ERROR: Requested format is not available."))
+        self.assertFalse(droptape_host.is_format_unavailable_error("Sign in to confirm you're not a bot"))
+
+    def test_extractor_args_in_command_generation(self):
+        cmd = droptape_host.build_download_command(
+            "/opt/homebrew/bin/yt-dlp",
+            "https://www.youtube.com/watch?v=VIDIWyLEFIE",
+            "max",
+            "~/Downloads",
+            extractor_args=droptape_host.YOUTUBE_FALLBACK_EXTRACTOR_ARGS,
+        )
+        self.assertIn("--extractor-args", cmd)
+        idx = cmd.index("--extractor-args") + 1
+        self.assertEqual(cmd[idx], droptape_host.YOUTUBE_FALLBACK_EXTRACTOR_ARGS)
+
+    def test_handle_download_youtube_bot_fallbacks(self):
+        bot_err = "[youtube] VIDIWyLEFIE: Sign in to confirm you\u2019re not a bot."
+
+        # 1. deferBotFallback=False -> falls back to web_embedded,mweb and succeeds
+        messages = []
+        calls = []
+
+        def fake_run(dl_id, cmd):
+            calls.append(cmd)
+            if len(calls) == 1:
+                return 1, "", bot_err, False
+            return 0, "/tmp/out.mp4", "", False
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with (
+                mock.patch.object(droptape_host, "find_yt_dlp", return_value="/opt/homebrew/bin/yt-dlp"),
+                mock.patch.object(droptape_host, "_run_yt_dlp_download", side_effect=fake_run),
+                mock.patch.object(
+                    droptape_host, "ensure_quicktime_compatible", side_effect=lambda _id, fp, _p: (fp, False)
+                ),
+                mock.patch.object(droptape_host, "send_message", side_effect=messages.append),
+            ):
+                droptape_host.handle_download(
+                    {
+                        "id": "dl-1",
+                        "url": "https://www.youtube.com/watch?v=VIDIWyLEFIE",
+                        "preset": "max",
+                        "outputDir": tmpdir,
+                        "cookies": "",
+                        "deferBotFallback": False,
+                    }
+                )
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("--extractor-args", calls[0])
+        self.assertIn("--extractor-args", calls[1])
+        self.assertNotIn("--cookies", calls[1])
+        self.assertEqual(messages[-1]["type"], "done")
+
+        # 2. deferBotFallback=True without cookies -> returns error immediately so extension can try cookies
+        messages = []
+        calls = []
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with (
+                mock.patch.object(droptape_host, "find_yt_dlp", return_value="/opt/homebrew/bin/yt-dlp"),
+                mock.patch.object(droptape_host, "_run_yt_dlp_download", side_effect=fake_run),
+                mock.patch.object(droptape_host, "send_message", side_effect=messages.append),
+            ):
+                droptape_host.handle_download(
+                    {
+                        "id": "dl-2",
+                        "url": "https://www.youtube.com/watch?v=VIDIWyLEFIE",
+                        "preset": "max",
+                        "outputDir": tmpdir,
+                        "cookies": "",
+                        "deferBotFallback": True,
+                    }
+                )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(messages[-1]["type"], "error")
+        self.assertEqual(messages[-1]["error"], bot_err)
+
+        # 3. Format unavailable with cookies -> retry without cookies -> bot check -> web_embedded,mweb -> done
+        messages = []
+        calls = []
+
+        def fake_chain(dl_id, cmd):
+            calls.append(cmd)
+            if len(calls) == 1:
+                return 1, "", "Requested format is not available.", False
+            if len(calls) == 2:
+                return 1, "", bot_err, False
+            return 0, "/tmp/out.mp4", "", False
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with (
+                mock.patch.object(droptape_host, "find_yt_dlp", return_value="/opt/homebrew/bin/yt-dlp"),
+                mock.patch.object(droptape_host, "_run_yt_dlp_download", side_effect=fake_chain),
+                mock.patch.object(
+                    droptape_host, "ensure_quicktime_compatible", side_effect=lambda _id, fp, _p: (fp, False)
+                ),
+                mock.patch.object(droptape_host, "send_message", side_effect=messages.append),
+            ):
+                droptape_host.handle_download(
+                    {
+                        "id": "dl-3",
+                        "url": "https://www.youtube.com/watch?v=VIDIWyLEFIE",
+                        "preset": "max",
+                        "outputDir": tmpdir,
+                        "cookies": "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSID\tx\n",
+                        "deferBotFallback": False,
+                    }
+                )
+        self.assertEqual(len(calls), 3)
+        self.assertIn("--cookies", calls[0])
+        self.assertNotIn("--cookies", calls[1])
+        self.assertNotIn("--cookies", calls[2])
+        self.assertIn("--extractor-args", calls[2])
+        self.assertEqual(messages[-1]["type"], "done")
+
+        # 4. If fallback also fails -> preserve original primary error
+        messages = []
+        calls = []
+
+        def fake_both_fail(dl_id, cmd):
+            calls.append(cmd)
+            if len(calls) == 1:
+                return 1, "", "Private video. Sign in if you've been granted access", False
+            return 1, "", "Fallback client error", False
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            with (
+                mock.patch.object(droptape_host, "find_yt_dlp", return_value="/opt/homebrew/bin/yt-dlp"),
+                mock.patch.object(droptape_host, "_run_yt_dlp_download", side_effect=fake_both_fail),
+                mock.patch.object(droptape_host, "send_message", side_effect=messages.append),
+            ):
+                droptape_host.handle_download(
+                    {
+                        "id": "dl-4",
+                        "url": "https://www.youtube.com/watch?v=VIDIWyLEFIE",
+                        "preset": "max",
+                        "outputDir": tmpdir,
+                        "cookies": "",
+                        "deferBotFallback": False,
+                    }
+                )
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(messages[-1]["type"], "error")
+        self.assertEqual(messages[-1]["error"], "Private video. Sign in if you've been granted access")
+
+    def test_handle_probe_youtube_bot_fallback(self):
+        bot_err = "[youtube] VIDIWyLEFIE: Sign in to confirm you\u2019re not a bot."
+        sample_info = json.dumps(
+            {
+                "title": "Test Video",
+                "uploader": "Channel",
+                "duration": 120,
+                "thumbnail": "https://example.com/t.jpg",
+                "extractor_key": "Youtube",
+                "formats": [
+                    {"height": 1080, "vcodec": "avc1"},
+                    {"height": 720, "vcodec": "avc1"},
+                    {"height": None, "vcodec": "none"},
+                ],
+            }
+        )
+        messages = []
+        calls = []
+
+        def fake_probe(**kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                return 1, "", bot_err
+            return 0, sample_info, ""
+
+        with (
+            mock.patch.object(droptape_host, "find_yt_dlp", return_value="/opt/homebrew/bin/yt-dlp"),
+            mock.patch.object(droptape_host, "_run_probe_once", side_effect=fake_probe),
+            mock.patch.object(droptape_host, "send_message", side_effect=messages.append),
+        ):
+            droptape_host.handle_probe(
+                {
+                    "id": "probe-1",
+                    "url": "https://www.youtube.com/watch?v=VIDIWyLEFIE",
+                    "cookies": "",
+                    "deferBotFallback": False,
+                }
+            )
+
+        self.assertEqual(len(calls), 2)
+        self.assertIsNone(calls[0].get("extractor_args"))
+        self.assertEqual(calls[1].get("extractor_args"), droptape_host.YOUTUBE_FALLBACK_EXTRACTOR_ARGS)
+        self.assertIsNone(calls[1].get("cookies_path"))
+        self.assertEqual(len(messages), 1)
+        self.assertTrue(messages[0]["ok"])
+        self.assertEqual(messages[0]["resolutions"], [1080, 720])
 
 
 if __name__ == "__main__":

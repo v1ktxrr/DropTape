@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 from typing import Any
 
 
@@ -148,11 +149,48 @@ PROGRESS_TEMPLATE = (
     "%(progress._eta_str)s|%(progress._total_bytes_estimate_str)s|%(progress.status)s"
 )
 
+YOUTUBE_HOSTS = ("youtube.com", "youtu.be", "youtube-nocookie.com")
+YOUTUBE_FALLBACK_EXTRACTOR_ARGS = "youtube:player_client=web_embedded,mweb"
+AUTH_OR_BOT_ERROR_PATTERNS = (
+    "sign in to confirm",
+    "not a bot",
+    "use --cookies",
+    "cookies-from-browser",
+    "login_required",
+    "login required",
+    "sign in to view",
+    "confirm your age",
+    "private video",
+    "members-only",
+    "members only",
+)
+
 
 def is_valid_http_url(url: Any) -> bool:
     if not isinstance(url, str):
         return False
     return bool(re.match(r"^https?://\S+", url.strip(), re.IGNORECASE))
+
+
+def is_youtube_url(url: Any) -> bool:
+    if not isinstance(url, str) or not url.strip():
+        return False
+    try:
+        hostname = (urllib.parse.urlparse(url.strip()).hostname or "").lower()
+    except ValueError:
+        return False
+    if not hostname:
+        return False
+    return any(hostname == host or hostname.endswith("." + host) for host in YOUTUBE_HOSTS)
+
+
+def is_format_unavailable_error(error_text: str | None) -> bool:
+    return "requested format is not available" in (error_text or "").lower()
+
+
+def is_auth_or_bot_error(error_text: str | None) -> bool:
+    lowered = (error_text or "").lower()
+    return any(pattern in lowered for pattern in AUTH_OR_BOT_ERROR_PATTERNS)
 
 
 def find_yt_dlp() -> str | None:
@@ -408,6 +446,7 @@ def build_common_args(
     referer: str | None = None,
     user_agent: str | None = None,
     cookies_path: str | None = None,
+    extractor_args: str | None = None,
 ) -> list[str]:
     args: list[str] = ["--no-update", "--no-playlist", "--no-warnings"]
     clean_url = url.strip().rstrip("/")
@@ -418,6 +457,8 @@ def build_common_args(
             args.extend(["--user-agent", user_agent.strip()])
     if cookies_path:
         args.extend(["--cookies", cookies_path])
+    if extractor_args and isinstance(extractor_args, str) and extractor_args.strip():
+        args.extend(["--extractor-args", extractor_args.strip()])
     return args
 
 
@@ -429,12 +470,19 @@ def build_download_command(
     referer: str | None = None,
     user_agent: str | None = None,
     cookies_path: str | None = None,
+    extractor_args: str | None = None,
 ) -> list[str]:
     preset_flags = PRESET_ARGS.get(preset, PRESET_ARGS["max"])
     expanded_dir = expand_user_path(output_dir)
     return [
         yt_dlp_bin,
-        *build_common_args(url=url, referer=referer, user_agent=user_agent, cookies_path=cookies_path),
+        *build_common_args(
+            url=url,
+            referer=referer,
+            user_agent=user_agent,
+            cookies_path=cookies_path,
+            extractor_args=extractor_args,
+        ),
         *preset_flags,
         "--force-overwrites",
         "--newline",
@@ -495,6 +543,45 @@ def handle_ping(msg: dict[str, Any]) -> None:
     )
 
 
+def _run_probe_once(
+    yt_dlp_bin: str,
+    url: str,
+    referer: str | None = None,
+    user_agent: str | None = None,
+    cookies_path: str | None = None,
+    extractor_args: str | None = None,
+    timeout: int = 30,
+) -> tuple[int, str, str]:
+    cmd = [
+        yt_dlp_bin,
+        *build_common_args(
+            url=url,
+            referer=referer,
+            user_agent=user_agent,
+            cookies_path=cookies_path,
+            extractor_args=extractor_args,
+        ),
+        "--dump-single-json",
+        "--skip-download",
+        url.strip(),
+    ]
+    proc = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=_child_env(),
+        timeout=timeout,
+        **_subprocess_kwargs(),
+    )
+    if proc.returncode != 0:
+        err_lines = [ln.strip() for ln in proc.stderr.splitlines() if ln.strip()]
+        err_msg = err_lines[-1] if err_lines else "Falha ao analisar a URL."
+        return proc.returncode, "", err_msg
+    return 0, proc.stdout, ""
+
+
 def handle_probe(msg: dict[str, Any]) -> None:
     req_id = msg.get("id")
     url = msg.get("url", "")
@@ -515,37 +602,53 @@ def handle_probe(msg: dict[str, Any]) -> None:
         return
 
     cookies_path = None
+    defer_bot_fallback = bool(msg.get("deferBotFallback"))
+    referer = msg.get("referer")
+    user_agent = msg.get("userAgent")
     try:
         cookies_path = write_temp_cookies(msg.get("cookies"))
-        cmd = [
-            yt_dlp_bin,
-            *build_common_args(
-                url=url,
-                referer=msg.get("referer"),
-                user_agent=msg.get("userAgent"),
-                cookies_path=cookies_path,
-            ),
-            "--dump-single-json",
-            "--skip-download",
-            url.strip(),
-        ]
-        proc = subprocess.run(
-            cmd,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            env=_child_env(),
-            timeout=45,
-            **_subprocess_kwargs(),
+        rc, stdout, err_msg = _run_probe_once(
+            yt_dlp_bin=yt_dlp_bin,
+            url=url,
+            referer=referer,
+            user_agent=user_agent,
+            cookies_path=cookies_path,
         )
-        if proc.returncode != 0:
-            err_lines = [ln.strip() for ln in proc.stderr.splitlines() if ln.strip()]
-            err_msg = err_lines[-1] if err_lines else "Falha ao analisar a URL."
+
+        # Fallback A: retry without cookies when authenticated formats break selection
+        if rc != 0 and cookies_path and is_format_unavailable_error(err_msg):
+            rc, stdout, err_msg = _run_probe_once(
+                yt_dlp_bin=yt_dlp_bin,
+                url=url,
+                referer=referer,
+                user_agent=user_agent,
+                cookies_path=None,
+            )
+
+        # Fallback B: YouTube embedded/mweb clients without cookies for anti-bot/format errors
+        if (
+            rc != 0
+            and is_youtube_url(url)
+            and (is_auth_or_bot_error(err_msg) or is_format_unavailable_error(err_msg))
+            and (cookies_path is not None or not defer_bot_fallback)
+        ):
+            primary_err = err_msg
+            rc, stdout, fallback_err = _run_probe_once(
+                yt_dlp_bin=yt_dlp_bin,
+                url=url,
+                referer=referer,
+                user_agent=user_agent,
+                cookies_path=None,
+                extractor_args=YOUTUBE_FALLBACK_EXTRACTOR_ARGS,
+            )
+            if rc != 0:
+                err_msg = primary_err or fallback_err
+
+        if rc != 0:
             send_message({"type": "probe_result", "id": req_id, "ok": False, "error": err_msg})
             return
 
-        info = json.loads(proc.stdout)
+        info = json.loads(stdout)
         formats = info.get("formats") or []
         heights = sorted(
             {
@@ -685,6 +788,7 @@ def handle_download(msg: dict[str, Any]) -> None:
         return
 
     preset = str(msg.get("preset") or "max")
+    defer_bot_fallback = bool(msg.get("deferBotFallback"))
     cookies_path = None
 
     try:
@@ -713,12 +817,24 @@ def handle_download(msg: dict[str, Any]) -> None:
 
         return_code, final_filepath, last_error_line, was_cancelled = _run_yt_dlp_download(dl_id, cmd)
 
+        # Fallback A: retry without cookies when authenticated formats break selection
         if (
             return_code != 0
             and not was_cancelled
             and cookies_path
-            and "Requested format is not available" in last_error_line
+            and is_format_unavailable_error(last_error_line)
         ):
+            send_message(
+                {
+                    "type": "progress",
+                    "id": dl_id,
+                    "percent": 0.0,
+                    "speed": "",
+                    "eta": "",
+                    "size": "",
+                    "stage": "starting",
+                }
+            )
             retry_cmd = build_download_command(
                 yt_dlp_bin=yt_dlp_bin,
                 url=url,
@@ -731,6 +847,44 @@ def handle_download(msg: dict[str, Any]) -> None:
             return_code, final_filepath, last_error_line, was_cancelled = _run_yt_dlp_download(
                 dl_id, retry_cmd
             )
+
+        # Fallback B: YouTube embedded/mweb clients without cookies for anti-bot/format errors
+        if (
+            return_code != 0
+            and not was_cancelled
+            and is_youtube_url(url)
+            and (is_auth_or_bot_error(last_error_line) or is_format_unavailable_error(last_error_line))
+            and (cookies_path is not None or not defer_bot_fallback)
+        ):
+            primary_error = last_error_line
+            send_message(
+                {
+                    "type": "progress",
+                    "id": dl_id,
+                    "percent": 0.0,
+                    "speed": "",
+                    "eta": "",
+                    "size": "",
+                    "stage": "starting",
+                }
+            )
+            yt_retry_cmd = build_download_command(
+                yt_dlp_bin=yt_dlp_bin,
+                url=url,
+                preset=preset,
+                output_dir=output_dir,
+                referer=msg.get("referer"),
+                user_agent=msg.get("userAgent"),
+                cookies_path=None,
+                extractor_args=YOUTUBE_FALLBACK_EXTRACTOR_ARGS,
+            )
+            return_code, final_filepath, fallback_error, was_cancelled = _run_yt_dlp_download(
+                dl_id, yt_retry_cmd
+            )
+            if return_code != 0 and not was_cancelled:
+                last_error_line = primary_error or fallback_error
+            else:
+                last_error_line = fallback_error
 
         if was_cancelled:
             send_message({"type": "cancelled", "id": dl_id})

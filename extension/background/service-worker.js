@@ -54,6 +54,60 @@ let hostState = {
 const pendingProbes = new Map();
 let lastBadgeUpdate = 0;
 
+const YOUTUBE_HOSTS = ["youtube.com", "youtu.be", "youtube-nocookie.com"];
+
+const RELATED_COOKIE_DOMAINS = [
+  { hosts: YOUTUBE_HOSTS, domains: ["youtube.com", "google.com"] },
+  { hosts: ["facebook.com", "fb.watch", "fb.com"], domains: ["facebook.com"] },
+  { hosts: ["x.com", "twitter.com"], domains: ["x.com", "twitter.com"] },
+  { hosts: ["instagram.com", "cdninstagram.com"], domains: ["instagram.com"] }
+];
+
+const YOUTUBE_AUTH_COOKIE_NAMES = new Set([
+  "LOGIN_INFO",
+  "SID",
+  "HSID",
+  "SSID",
+  "APISID",
+  "SAPISID",
+  "__Secure-1PSID",
+  "__Secure-3PSID",
+  "__Secure-1PAPISID",
+  "__Secure-3PAPISID"
+]);
+
+const AUTH_OR_BOT_ERROR_PATTERNS = [
+  "sign in to confirm",
+  "not a bot",
+  "use --cookies",
+  "cookies-from-browser",
+  "login_required",
+  "login required",
+  "sign in to view",
+  "confirm your age",
+  "private video",
+  "members-only",
+  "members only"
+];
+
+function hostMatches(hostname, targetHost) {
+  return hostname === targetHost || hostname.endsWith("." + targetHost);
+}
+
+function isYouTubeUrl(rawUrl) {
+  try {
+    const hostname = new URL(rawUrl).hostname.toLowerCase();
+    return YOUTUBE_HOSTS.some((h) => hostMatches(hostname, h));
+  } catch {
+    return false;
+  }
+}
+
+function isAuthOrBotError(errMsg) {
+  const lowered = String(errMsg || "").toLowerCase();
+  return AUTH_OR_BOT_ERROR_PATTERNS.some((pattern) => lowered.includes(pattern));
+}
+
 function recognizePlatform(rawUrl) {
   try {
     const hostname = new URL(rawUrl).hostname.toLowerCase();
@@ -348,6 +402,37 @@ async function handleHostMessage(msg) {
       return;
     }
 
+    if (msg.type === "error" && !item.useCookies && !item.cookieRetryAttempted && isAuthOrBotError(msg.error)) {
+      const exported = await exportCookiesForRequest(item.url, item.referer);
+      const shouldRetryWithCookies =
+        exported.text.length > 0 && (!isYouTubeUrl(item.url) || exported.hasYoutubeAuth);
+      if (shouldRetryWithCookies) {
+        const { settings } = await getState();
+        item.useCookies = true;
+        item.cookieRetryAttempted = true;
+        item.status = "downloading";
+        item.stage = "retrying_auth";
+        item.percent = 0;
+        item.speed = "";
+        item.eta = "";
+        queue[idx] = item;
+        await saveState({ queue });
+
+        const retried = postToHost({
+          action: "download",
+          id: item.id,
+          url: item.url,
+          preset: item.preset,
+          outputDir: settings.outputDir || "~/Downloads",
+          referer: item.referer || "",
+          userAgent: navigator.userAgent,
+          cookies: exported.text,
+          deferBotFallback: false
+        });
+        if (retried) return;
+      }
+    }
+
     // Terminal state: move from queue to history
     queue.splice(idx, 1);
     const finished = {
@@ -375,36 +460,123 @@ async function handleHostMessage(msg) {
   }
 }
 
-async function exportCookiesForUrl(rawUrl) {
+async function collectCookiesForUrl(rawUrl, allMap) {
+  if (!rawUrl || !/^https?:\/\//i.test(rawUrl)) return;
   try {
     const parsed = new URL(rawUrl);
-    const allMap = new Map();
+    const hostname = parsed.hostname.toLowerCase();
 
     const byUrl = await chrome.cookies.getAll({ url: rawUrl });
     byUrl.forEach((c) => allMap.set(`${c.domain}|${c.path}|${c.name}`, c));
 
-    const parts = parsed.hostname.split(".");
+    const domainsToFetch = new Set();
+    const parts = hostname.split(".");
     if (parts.length >= 2) {
-      const rootDomain = parts.slice(-2).join(".");
-      const byDomain = await chrome.cookies.getAll({ domain: rootDomain });
+      domainsToFetch.add(parts.slice(-2).join("."));
+    }
+    for (const entry of RELATED_COOKIE_DOMAINS) {
+      if (entry.hosts.some((h) => hostMatches(hostname, h))) {
+        entry.domains.forEach((d) => domainsToFetch.add(d));
+      }
+    }
+
+    for (const domain of domainsToFetch) {
+      const byDomain = await chrome.cookies.getAll({ domain });
       byDomain.forEach((c) => allMap.set(`${c.domain}|${c.path}|${c.name}`, c));
     }
-
-    if (allMap.size === 0) return "";
-
-    const lines = ["# Netscape HTTP Cookie File"];
-    for (const c of allMap.values()) {
-      const domain = c.domain;
-      const includeSub = domain.startsWith(".") ? "TRUE" : "FALSE";
-      const path = c.path || "/";
-      const secure = c.secure ? "TRUE" : "FALSE";
-      const expiry = c.expirationDate ? Math.floor(c.expirationDate) : 0;
-      lines.push(`${domain}\t${includeSub}\t${path}\t${secure}\t${expiry}\t${c.name}\t${c.value}`);
-    }
-    return lines.join("\n") + "\n";
   } catch {
-    return "";
+    // ignore invalid URL or unavailable cookies
   }
+}
+
+function sanitizeCookieField(value) {
+  return String(value ?? "").replace(/[\r\n\t]+/g, "");
+}
+
+function formatNetscapeCookies(cookieMap) {
+  if (cookieMap.size === 0) return "";
+  const lines = ["# Netscape HTTP Cookie File"];
+  for (const c of cookieMap.values()) {
+    const domain = sanitizeCookieField(c.domain);
+    const includeSub = domain.startsWith(".") ? "TRUE" : "FALSE";
+    const path = sanitizeCookieField(c.path || "/");
+    const secure = c.secure ? "TRUE" : "FALSE";
+    const expiry = c.expirationDate ? Math.floor(c.expirationDate) : 0;
+    const name = sanitizeCookieField(c.name);
+    const value = sanitizeCookieField(c.value);
+    lines.push(`${domain}\t${includeSub}\t${path}\t${secure}\t${expiry}\t${name}\t${value}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+function cookieMapHasYoutubeAuth(cookieMap) {
+  for (const c of cookieMap.values()) {
+    const domain = String(c.domain || "").toLowerCase().replace(/^\./, "");
+    if (hostMatches(domain, "youtube.com") && YOUTUBE_AUTH_COOKIE_NAMES.has(c.name)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function hasYoutubeAuthCookies() {
+  try {
+    const ytCookies = await chrome.cookies.getAll({ domain: "youtube.com" });
+    return ytCookies.some((c) => YOUTUBE_AUTH_COOKIE_NAMES.has(c.name));
+  } catch {
+    return false;
+  }
+}
+
+async function exportCookiesForRequest(targetUrl, refererUrl = "") {
+  try {
+    const allMap = new Map();
+    await collectCookiesForUrl(targetUrl, allMap);
+    if (refererUrl && refererUrl.trim() !== String(targetUrl || "").trim()) {
+      await collectCookiesForUrl(refererUrl, allMap);
+    }
+    return {
+      text: formatNetscapeCookies(allMap),
+      count: allMap.size,
+      hasYoutubeAuth: cookieMapHasYoutubeAuth(allMap)
+    };
+  } catch {
+    return { text: "", count: 0, hasYoutubeAuth: false };
+  }
+}
+
+async function exportCookiesForUrl(rawUrl) {
+  const exported = await exportCookiesForRequest(rawUrl);
+  return exported.text;
+}
+
+function sendProbeToHost({ url, referer, cookies, deferBotFallback }) {
+  const id = `probe-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      pendingProbes.delete(id);
+      resolve({ ok: false, error: "Tempo limite ao analisar a URL." });
+    }, 65000);
+    pendingProbes.set(id, (res) => {
+      clearTimeout(timer);
+      resolve(res);
+    });
+    if (
+      !postToHost({
+        action: "probe",
+        id,
+        url,
+        referer: referer || "",
+        userAgent: navigator.userAgent,
+        cookies: cookies || "",
+        deferBotFallback: Boolean(deferBotFallback)
+      })
+    ) {
+      clearTimeout(timer);
+      pendingProbes.delete(id);
+      resolve({ ok: false, error: hostState.lastError || "Host nativo desconectado." });
+    }
+  });
 }
 
 async function processQueue() {
@@ -424,8 +596,15 @@ async function processQueue() {
 
     let cookies = "";
     if (item.useCookies) {
-      cookies = await exportCookiesForUrl(item.referer || item.url);
+      const exported = await exportCookiesForRequest(item.url, item.referer);
+      cookies = exported.text;
     }
+
+    const deferBotFallback =
+      !item.useCookies &&
+      !item.cookieRetryAttempted &&
+      isYouTubeUrl(item.url) &&
+      (await hasYoutubeAuthCookies());
 
     const ok = postToHost({
       action: "download",
@@ -435,7 +614,8 @@ async function processQueue() {
       outputDir: settings.outputDir || "~/Downloads",
       referer: item.referer || "",
       userAgent: navigator.userAgent,
-      cookies
+      cookies,
+      deferBotFallback
     });
 
     if (!ok) {
@@ -474,6 +654,7 @@ async function enqueueDownload({ url, title, preset, useCookies, referer }) {
     title: title || url,
     preset: effectivePreset,
     useCookies: Boolean(useCookies),
+    cookieRetryAttempted: false,
     referer: referer || "",
     status: "queued",
     stage: "queued",
@@ -594,32 +775,36 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg?.type === "PROBE_URL") {
-        const id = `probe-${Date.now()}`;
-        const cookies = msg.useCookies ? await exportCookiesForUrl(msg.referer || msg.url) : "";
-        const result = await new Promise((resolve) => {
-          const timer = setTimeout(() => {
-            pendingProbes.delete(id);
-            resolve({ ok: false, error: "Tempo limite ao analisar a URL." });
-          }, 48000);
-          pendingProbes.set(id, (res) => {
-            clearTimeout(timer);
-            resolve(res);
-          });
-          if (
-            !postToHost({
-              action: "probe",
-              id,
+        let cookies = "";
+        let deferBotFallback = false;
+        if (msg.useCookies) {
+          const exported = await exportCookiesForRequest(msg.url, msg.referer);
+          cookies = exported.text;
+        } else {
+          deferBotFallback = isYouTubeUrl(msg.url) && (await hasYoutubeAuthCookies());
+        }
+
+        let result = await sendProbeToHost({
+          url: msg.url,
+          referer: msg.referer || "",
+          cookies,
+          deferBotFallback
+        });
+
+        if (!result?.ok && !msg.useCookies && isAuthOrBotError(result?.error)) {
+          const exported = await exportCookiesForRequest(msg.url, msg.referer);
+          const shouldRetryWithCookies =
+            exported.text.length > 0 && (!isYouTubeUrl(msg.url) || exported.hasYoutubeAuth);
+          if (shouldRetryWithCookies) {
+            result = await sendProbeToHost({
               url: msg.url,
               referer: msg.referer || "",
-              userAgent: navigator.userAgent,
-              cookies
-            })
-          ) {
-            clearTimeout(timer);
-            pendingProbes.delete(id);
-            resolve({ ok: false, error: hostState.lastError || "Host nativo desconectado." });
+              cookies: exported.text,
+              deferBotFallback: false
+            });
           }
-        });
+        }
+
         sendResponse(result);
         return;
       }

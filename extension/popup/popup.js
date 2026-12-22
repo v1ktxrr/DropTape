@@ -11,6 +11,7 @@
   const STAGE_LABELS = {
     queued: "Na fila",
     starting: "Iniciando yt-dlp...",
+    retrying_auth: "Autenticando com sessão...",
     downloading: "Baixando",
     merging: "Mesclando áudio e vídeo..."
   };
