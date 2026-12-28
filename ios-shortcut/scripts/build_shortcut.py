@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SHORTCUT_VERSION = "1.1.0"
+SHORTCUT_VERSION = "1.2.1"
 ASHELL_APPSTORE_URL = "https://apps.apple.com/app/a-shell-mini/id1543537943"
 GITHUB_RELEASES_API = "https://api.github.com/repos/v1ktxrr/DropTape/releases/latest"
 GITHUB_RELEASES_WEB = "https://github.com/v1ktxrr/DropTape/releases/latest"
