@@ -6,18 +6,22 @@ import argparse
 import base64
 import hashlib
 import html
+import http.cookiejar
 import importlib
 import importlib.util
+import inspect
 import json
 import os
 import re
 import shutil
 import site
+import ssl
 import subprocess
 import sys
 import tempfile
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Callable
 
@@ -32,6 +36,14 @@ COMPATIBLE_VIDEO_CODECS = {"h264", "hevc"}
 COMPATIBLE_AUDIO_CODECS = {"aac", "alac", "mp3"}
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".gif"}
 MAX_ERROR_CHARS = 350
+IOS_SAFARI_UA = (
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) "
+    "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1"
+)
+IG_WEB_APP_ID = "936619743392459"
+IG_GRAPHQL_DOC_ID_DEFAULT = "27130156389949648"
+IG_GRAPHQL_FRIENDLY_NAME = "PolarisLoggedOutDesktopWWWPostRootContentQuery"
+IG_SHORTCODE_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 
 MESSAGES: dict[str, dict[str, str]] = {
     "pt": {
@@ -811,9 +823,418 @@ def _is_no_video_error(exc: Exception) -> bool:
     )
 
 
-def _is_instagram_login_error(url: str, exc: Exception) -> bool:
+def _make_ssl_context() -> ssl.SSLContext:
+    """Cria contexto SSL usando certificados do certifi quando disponíveis."""
+    try:
+        import certifi  # type: ignore
+
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+def _configure_ssl_certs() -> None:
+    """Define SSL_CERT_FILE com o bundle do certifi se ainda não estiver configurado."""
+    if os.environ.get("SSL_CERT_FILE"):
+        return
+    try:
+        import certifi  # type: ignore
+
+        cafile = certifi.where()
+        if cafile and Path(cafile).is_file():
+            os.environ.setdefault("SSL_CERT_FILE", cafile)
+    except Exception:
+        pass
+
+
+def is_instagram_url(url: str) -> bool:
+    """Retorna True para links do Instagram (instagram.com ou instagr.am)."""
     lower_url = url.lower()
-    if "instagram.com" not in lower_url and "instagr.am" not in lower_url:
+    return "instagram.com" in lower_url or "instagr.am" in lower_url
+
+
+def extract_instagram_shortcode(url: str) -> str | None:
+    """Extrai o shortcode de um link de post/reel/tv do Instagram (inclusive via next= do login)."""
+    try:
+        parsed = urllib.parse.urlparse(url.strip())
+    except Exception:
+        return None
+    path = parsed.path or ""
+    if path.startswith("/accounts/login"):
+        qs = urllib.parse.parse_qs(parsed.query)
+        next_urls = qs.get("next") or []
+        if next_urls:
+            next_target = urllib.parse.unquote(next_urls[0])
+            if not next_target.startswith(("http://", "https://")):
+                next_target = urllib.parse.urljoin("https://www.instagram.com/", next_target)
+            return extract_instagram_shortcode(next_target)
+        return None
+    match = re.search(r"/(?:(?!share/)[^/?#]+/)?(?:p|tv|reels?(?!/audio/))/([A-Za-z0-9_-]+)", path, re.IGNORECASE)
+    return match.group(1) if match else None
+
+
+def instagram_shortcode_to_pk(shortcode: str) -> str:
+    """Converte o shortcode do Instagram para o media_id numérico (PK)."""
+    if len(shortcode) > 28:
+        shortcode = shortcode[:-28]
+    pk = 0
+    for ch in shortcode:
+        pk = pk * 64 + IG_SHORTCODE_ALPHABET.index(ch)
+    return str(pk)
+
+
+def resolve_instagram_url(url: str, timeout: int = 15) -> str:
+    """Resolve redirecionamentos de links /share/ ou instagr.am para a URL canônica."""
+    cleaned = normalize_url(url)
+    if not is_instagram_url(cleaned):
+        return cleaned
+    try:
+        path = (urllib.parse.urlparse(cleaned).path or "").lower()
+    except Exception:
+        path = ""
+    if "/share/" not in path and extract_instagram_shortcode(cleaned):
+        return cleaned
+
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=_make_ssl_context()))
+    req = urllib.request.Request(
+        cleaned,
+        headers={
+            "User-Agent": IOS_SAFARI_UA,
+            "Accept-Language": "en-US,en;q=0.9",
+        },
+    )
+    try:
+        with opener.open(req, timeout=timeout) as resp:
+            final_url = str(resp.geturl() or cleaned)
+        parsed = urllib.parse.urlparse(final_url)
+        if parsed.path.startswith("/accounts/login"):
+            qs = urllib.parse.parse_qs(parsed.query)
+            next_urls = qs.get("next") or []
+            if next_urls:
+                next_target = urllib.parse.unquote(next_urls[0])
+                if not next_target.startswith(("http://", "https://")):
+                    next_target = urllib.parse.urljoin("https://www.instagram.com/", next_target)
+                final_url = next_target
+        final_url = normalize_url(final_url)
+        if extract_instagram_shortcode(final_url):
+            return final_url
+    except Exception:
+        pass
+    return cleaned
+
+
+def _yt_dlp_can_impersonate(_yt_dlp: Any) -> bool:
+    """Retorna True se curl_cffi estiver instalado para impersonação TLS no yt-dlp."""
+    try:
+        return importlib.util.find_spec("curl_cffi") is not None
+    except Exception:
+        return False
+
+
+def _get_instagram_graphql_doc_id(yt_dlp: Any | None) -> str:
+    """Obtém o doc_id do GraphQL diretamente do yt-dlp instalado ou usa o valor padrão."""
+    if yt_dlp is not None:
+        try:
+            ig_mod = importlib.import_module("yt_dlp.extractor.instagram")
+            ig_cls = getattr(ig_mod, "InstagramIE", None)
+            if ig_cls is not None:
+                src = inspect.getsource(ig_cls._real_extract)
+                match = re.search(r"""['"]doc_id['"]\s*:\s*['"](\d+)['"]""", src)
+                if match:
+                    return match.group(1)
+        except Exception:
+            pass
+    return IG_GRAPHQL_DOC_ID_DEFAULT
+
+
+def _fetch_instagram_graphql_product(
+    url: str,
+    yt_dlp: Any | None = None,
+    timeout: int = 20,
+) -> tuple[str, dict[str, Any]] | None:
+    """Busca metadados públicos de Reel/post/carrossel via /api/graphql usando UA móvel Safari."""
+    resolved = resolve_instagram_url(url, timeout=timeout)
+    shortcode = extract_instagram_shortcode(resolved)
+    if not shortcode:
+        return None
+    try:
+        media_id = instagram_shortcode_to_pk(shortcode)
+    except ValueError:
+        return None
+
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPCookieProcessor(cj),
+        urllib.request.HTTPSHandler(context=_make_ssl_context()),
+    )
+    try:
+        init_req = urllib.request.Request(
+            "https://www.instagram.com/",
+            headers={
+                "User-Agent": IOS_SAFARI_UA,
+                "Accept-Language": "en-US,en;q=0.9",
+            },
+        )
+        with opener.open(init_req, timeout=timeout) as init_resp:
+            page = init_resp.read().decode("utf-8", "replace")
+
+        m_lsd = re.search(r'"LSD",\[\],\{"token":"([^"]+)"', page) or re.search(r'"l":"([^"]+)"', page)
+        lsd = m_lsd.group(1) if m_lsd else "AVqbxe3J_YA"
+        csrf = next((c.value for c in cj if c.name == "csrftoken"), "")
+
+        doc_id = _get_instagram_graphql_doc_id(yt_dlp)
+        body_data = urllib.parse.urlencode(
+            {
+                "lsd": lsd,
+                "fb_api_caller_class": "RelayModern",
+                "fb_api_req_friendly_name": IG_GRAPHQL_FRIENDLY_NAME,
+                "server_timestamps": "true",
+                "variables": json.dumps({"media_id": media_id}, separators=(",", ":")),
+                "doc_id": doc_id,
+            }
+        ).encode("utf-8")
+        headers = {
+            "User-Agent": IOS_SAFARI_UA,
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-IG-App-ID": IG_WEB_APP_ID,
+            "X-FB-LSD": lsd,
+            "X-FB-Friendly-Name": IG_GRAPHQL_FRIENDLY_NAME,
+            "X-Requested-With": "XMLHttpRequest",
+            "Referer": f"https://www.instagram.com/p/{shortcode}/",
+        }
+        if csrf:
+            headers["X-CSRFToken"] = csrf
+
+        gql_req = urllib.request.Request(
+            "https://www.instagram.com/api/graphql",
+            data=body_data,
+            headers=headers,
+        )
+        with opener.open(gql_req, timeout=timeout) as gql_resp:
+            raw_text = gql_resp.read().decode("utf-8", "replace").lstrip()
+
+        if not raw_text.startswith("{"):
+            return None
+        payload = json.loads(raw_text)
+        media = (payload.get("data") or {}).get("xig_polaris_media") or {}
+        product = media.get("if_not_gated_logged_out")
+        if isinstance(product, dict) and product:
+            return shortcode, product
+    except Exception:
+        return None
+    return None
+
+
+def _parse_dash_manifest_formats(dash_xml: str) -> list[dict[str, Any]]:
+    """Converte representações DASH XML do Instagram em formatos compatíveis com yt-dlp."""
+    if not dash_xml or not dash_xml.strip():
+        return []
+    formats: list[dict[str, Any]] = []
+    try:
+        root = ET.fromstring(dash_xml)
+    except ET.ParseError:
+        return formats
+
+    def _local_tag(elem: ET.Element) -> str:
+        return elem.tag.split("}", 1)[-1] if "}" in elem.tag else elem.tag
+
+    for elem in root.iter():
+        if _local_tag(elem) != "Representation":
+            continue
+        base_url = ""
+        for child in elem:
+            if _local_tag(child) == "BaseURL" and child.text:
+                base_url = child.text.strip()
+                break
+        if not base_url:
+            continue
+        mime_type = str(elem.attrib.get("mimeType") or "").lower()
+        codecs = str(elem.attrib.get("codecs") or "").strip()
+        is_audio = mime_type.startswith("audio/")
+        is_video = mime_type.startswith("video/")
+        rep_id = str(elem.attrib.get("id") or "").strip()
+        fmt: dict[str, Any] = {
+            "format_id": f"dash-{rep_id}" if rep_id else "dash",
+            "url": base_url,
+            "ext": "m4a" if is_audio else "mp4",
+            "vcodec": "none" if is_audio else (codecs or None),
+            "acodec": (codecs or "mp4a") if is_audio else "none",
+        }
+        if is_video:
+            try:
+                if elem.attrib.get("width"):
+                    fmt["width"] = int(elem.attrib["width"])
+                if elem.attrib.get("height"):
+                    fmt["height"] = int(elem.attrib["height"])
+            except ValueError:
+                pass
+        try:
+            if elem.attrib.get("bandwidth"):
+                fmt["tbr"] = int(elem.attrib["bandwidth"]) / 1000.0
+        except ValueError:
+            pass
+        formats.append(fmt)
+    return formats
+
+
+def _extract_single_product_media(media_obj: dict[str, Any], fallback_id: str) -> dict[str, Any]:
+    """Extrai formatos de vídeo e thumbnails de um item de mídia do GraphQL."""
+    formats: list[dict[str, Any]] = []
+    has_audio = media_obj.get("has_audio")
+    vcodec = media_obj.get("video_codec")
+    for vv in media_obj.get("video_versions") or []:
+        if not isinstance(vv, dict):
+            continue
+        vurl = str(vv.get("url") or "").strip()
+        if not vurl:
+            continue
+        fmt: dict[str, Any] = {
+            "url": vurl,
+            "format_id": str(vv.get("id") or vv.get("type") or "video"),
+            "ext": "mp4",
+        }
+        if vv.get("width"):
+            fmt["width"] = int(vv["width"])
+        if vv.get("height"):
+            fmt["height"] = int(vv["height"])
+        if vcodec:
+            fmt["vcodec"] = str(vcodec)
+        if has_audio is False:
+            fmt["acodec"] = "none"
+        formats.append(fmt)
+
+    dash_xml = str(media_obj.get("video_dash_manifest") or "")
+    if dash_xml:
+        formats.extend(_parse_dash_manifest_formats(dash_xml))
+
+    thumbnails: list[dict[str, Any]] = []
+    candidates = ((media_obj.get("image_versions2") or {}).get("candidates")) or []
+    for cand in reversed(candidates):
+        if not isinstance(cand, dict):
+            continue
+        curl = str(cand.get("url") or "").strip()
+        if not curl:
+            continue
+        thumb: dict[str, Any] = {"url": curl}
+        if cand.get("width") is not None:
+            thumb["width"] = int(cand["width"])
+        if cand.get("height") is not None:
+            thumb["height"] = int(cand["height"])
+        thumbnails.append(thumb)
+
+    return {
+        "id": str(media_obj.get("code") or media_obj.get("pk") or fallback_id),
+        "formats": formats,
+        "thumbnails": thumbnails,
+        "duration": media_obj.get("video_duration"),
+    }
+
+
+def _build_info_from_ig_product_fallback(product_info: dict[str, Any], shortcode: str) -> dict[str, Any]:
+    """Constrói info_dict compatível com yt-dlp sem depender da API interna do InstagramIE."""
+    user = product_info.get("user") if isinstance(product_info.get("user"), dict) else {}
+    username = str(user.get("username") or "").strip()
+    title = str(product_info.get("title") or "").strip()
+    if not title:
+        title = f"Post by {username}" if product_info.get("carousel_media") and username else (
+            f"Video by {username}" if username else shortcode
+        )
+    headers = {
+        "Referer": "https://www.instagram.com/",
+        "User-Agent": IOS_SAFARI_UA,
+    }
+    base_info: dict[str, Any] = {
+        "id": shortcode,
+        "title": title,
+        "http_headers": headers,
+    }
+    carousel_media = product_info.get("carousel_media")
+    if isinstance(carousel_media, list) and carousel_media:
+        entries: list[dict[str, Any]] = []
+        for idx, item in enumerate(carousel_media, start=1):
+            if not isinstance(item, dict):
+                continue
+            entries.append(
+                {
+                    **base_info,
+                    **_extract_single_product_media(item, f"{shortcode}_{idx}"),
+                }
+            )
+        return {
+            "_type": "playlist",
+            **base_info,
+            "entries": entries,
+        }
+    return {
+        **base_info,
+        **_extract_single_product_media(product_info, shortcode),
+    }
+
+
+def _build_info_from_ig_product(
+    yt_dlp: Any,
+    ydl: Any,
+    product_info: dict[str, Any],
+    shortcode: str,
+) -> dict[str, Any]:
+    """Tenta usar InstagramIE._extract_product e faz fallback para parser stdlib próprio."""
+    try:
+        ig_mod = importlib.import_module("yt_dlp.extractor.instagram")
+        ig_cls = getattr(ig_mod, "InstagramIE", None)
+        if ig_cls is not None:
+            ie = ig_cls(ydl)
+            info = ie._extract_product(product_info, video_id=shortcode, get_comments=False)
+            if isinstance(info, dict):
+                if not info.get("id"):
+                    info["id"] = shortcode
+                return info
+    except Exception:
+        pass
+    _ = yt_dlp
+    return _build_info_from_ig_product_fallback(product_info, shortcode)
+
+
+def _download_instagram_via_graphql(
+    yt_dlp: Any,
+    base_opts: dict[str, Any],
+    mode: str,
+    url: str,
+) -> dict[str, Any] | None:
+    """Baixa Reel/vídeo do Instagram via GraphQL anônimo com UA móvel e process_ie_result."""
+    fetched = _fetch_instagram_graphql_product(url, yt_dlp=yt_dlp)
+    if fetched is None:
+        return None
+    shortcode, product_info = fetched
+
+    fallback_fmt = "bestvideo+bestaudio/best" if mode in VIDEO_MODES else "bestaudio/best"
+    attempts = [dict(base_opts)]
+    if base_opts.get("format") != fallback_fmt:
+        alt_opts = dict(base_opts)
+        alt_opts["format"] = fallback_fmt
+        attempts.append(alt_opts)
+
+    last_exc: Exception | None = None
+    for idx, opts in enumerate(attempts):
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = _build_info_from_ig_product(yt_dlp, ydl, product_info, shortcode)
+                if info.get("_type") != "playlist" and not info.get("formats"):
+                    raise RuntimeError("There is no video in this post")
+                ydl.process_ie_result(info, download=True)
+                return info
+        except Exception as exc:
+            last_exc = exc
+            if _is_no_video_error(exc):
+                raise
+            if idx == 0 and not _is_format_error(exc):
+                break
+    if last_exc is not None:
+        raise last_exc
+    return None
+
+
+def _is_instagram_login_error(url: str, exc: Exception) -> bool:
+    if not is_instagram_url(url):
         return False
     msg = str(exc).lower()
     return any(
@@ -823,6 +1244,8 @@ def _is_instagram_login_error(url: str, exc: Exception) -> bool:
             "rate-limit",
             "empty media",
             "not granting access",
+            "restricted video",
+            "redirected to the login",
             "http error 401",
             "http error 403",
         )
@@ -837,6 +1260,17 @@ def _download_with_fallbacks(
     cookies_path: Path | None,
     lang: str = "pt",
 ) -> dict[str, Any]:
+    tried_graphql = False
+    if is_instagram_url(url) and cookies_path is None and not _yt_dlp_can_impersonate(yt_dlp):
+        tried_graphql = True
+        try:
+            gql_info = _download_instagram_via_graphql(yt_dlp, base_opts, mode, url)
+            if gql_info is not None:
+                return gql_info
+        except Exception as exc:
+            if _is_no_video_error(exc):
+                raise
+
     attempts: list[dict[str, Any]] = []
     primary = dict(base_opts)
     if cookies_path is not None:
@@ -864,6 +1298,15 @@ def _download_with_fallbacks(
                 break
 
     assert last_exc is not None
+    if is_instagram_url(url) and not tried_graphql and _is_instagram_login_error(url, last_exc):
+        try:
+            gql_info = _download_instagram_via_graphql(yt_dlp, base_opts, mode, url)
+            if gql_info is not None:
+                return gql_info
+        except Exception as exc:
+            if _is_no_video_error(exc):
+                raise
+
     if cookies_path is None and _is_instagram_login_error(url, last_exc):
         raise RuntimeError(_msg(lang, "ig_anon_blocked")) from last_exc
     raise last_exc
@@ -892,23 +1335,49 @@ def _download_media_entries(
         info_opts["cookiefile"] = str(cookies_path)
 
     print(_msg(lang, "fetching_post"))
-    try:
-        with yt_dlp.YoutubeDL(info_opts) as ydl:
-            info = ydl.extract_info(url, download=False) or {}
-    except Exception as exc:
-        if cookies_path is not None:
-            info_opts.pop("cookiefile", None)
-            try:
-                with yt_dlp.YoutubeDL(info_opts) as ydl:
-                    info = ydl.extract_info(url, download=False) or {}
-            except Exception as exc2:
-                if _is_instagram_login_error(url, exc2):
-                    raise RuntimeError(_msg(lang, "ig_post_blocked_cookies")) from exc2
-                raise exc2
-        elif _is_instagram_login_error(url, exc):
-            raise RuntimeError(_msg(lang, "ig_post_blocked")) from exc
-        else:
-            raise
+    tried_graphql = False
+    info: dict[str, Any] | None = None
+
+    if is_instagram_url(url) and cookies_path is None and not _yt_dlp_can_impersonate(yt_dlp):
+        tried_graphql = True
+        fetched = _fetch_instagram_graphql_product(url, yt_dlp=yt_dlp)
+        if fetched is not None:
+            shortcode, product_info = fetched
+            with yt_dlp.YoutubeDL(info_opts) as ydl:
+                info = _build_info_from_ig_product(yt_dlp, ydl, product_info, shortcode)
+
+    if info is None:
+        try:
+            with yt_dlp.YoutubeDL(info_opts) as ydl:
+                info = ydl.extract_info(url, download=False) or {}
+        except Exception as exc:
+            if cookies_path is not None:
+                info_opts.pop("cookiefile", None)
+                try:
+                    with yt_dlp.YoutubeDL(info_opts) as ydl:
+                        info = ydl.extract_info(url, download=False) or {}
+                except Exception as exc2:
+                    if is_instagram_url(url) and not tried_graphql and _is_instagram_login_error(url, exc2):
+                        fetched = _fetch_instagram_graphql_product(url, yt_dlp=yt_dlp)
+                        if fetched is not None:
+                            shortcode, product_info = fetched
+                            with yt_dlp.YoutubeDL(info_opts) as ydl:
+                                info = _build_info_from_ig_product(yt_dlp, ydl, product_info, shortcode)
+                    if info is None:
+                        if _is_instagram_login_error(url, exc2):
+                            raise RuntimeError(_msg(lang, "ig_post_blocked_cookies")) from exc2
+                        raise exc2
+            elif _is_instagram_login_error(url, exc):
+                if not tried_graphql:
+                    fetched = _fetch_instagram_graphql_product(url, yt_dlp=yt_dlp)
+                    if fetched is not None:
+                        shortcode, product_info = fetched
+                        with yt_dlp.YoutubeDL(info_opts) as ydl:
+                            info = _build_info_from_ig_product(yt_dlp, ydl, product_info, shortcode)
+                if info is None:
+                    raise RuntimeError(_msg(lang, "ig_post_blocked")) from exc
+            else:
+                raise
 
     title = str(info.get("title") or "midia").strip()
     entries = list(info.get("entries") or [])[:20] if info.get("_type") == "playlist" else [info]
@@ -1019,6 +1488,7 @@ def _download_og_image_fallback(
 
 
 def _run_download(mode: str, url: str, base_dir: Path, lang: str = "pt") -> dict[str, Any]:
+    _configure_ssl_certs()
     work_dir = get_work_dir(base_dir)
     try:
         yt_dlp = _import_yt_dlp()
@@ -1030,6 +1500,8 @@ def _run_download(mode: str, url: str, base_dir: Path, lang: str = "pt") -> dict
     mark_deps_ready(work_dir, version)
 
     normalized_url = normalize_url(url)
+    if is_instagram_url(normalized_url) and "/share/" in normalized_url.lower():
+        normalized_url = resolve_instagram_url(normalized_url)
     cookies_path = find_cookies_file(work_dir)
 
     digest = hashlib.md5(f"{mode}:{normalized_url}".encode("utf-8")).hexdigest()[:12]

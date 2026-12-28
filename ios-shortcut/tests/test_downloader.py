@@ -196,9 +196,10 @@ class DownloaderTests(unittest.TestCase):
 
         fake_yt_dlp = mock.Mock(YoutubeDL=FakeYDL)
         base_opts = downloader.build_ytdlp_options("best", "/tmp/dl_1.%(ext)s")
-        info = downloader._download_with_fallbacks(
-            fake_yt_dlp, base_opts, "best", "https://www.instagram.com/reel/XYZ/", None
-        )
+        with mock.patch("downloader._fetch_instagram_graphql_product", return_value=None):
+            info = downloader._download_with_fallbacks(
+                fake_yt_dlp, base_opts, "best", "https://www.instagram.com/reel/XYZ/", None
+            )
         self.assertEqual(info["title"], "Reel OK")
         self.assertEqual(seen_formats[1], "bestvideo+bestaudio/best")
 
@@ -215,14 +216,15 @@ class DownloaderTests(unittest.TestCase):
             def extract_info(self, _url, download=True):
                 raise RuntimeError("ERROR: [Instagram] XYZ: Requested content is not available, rate-limit reached or login required")
 
-        with self.assertRaises(RuntimeError) as ctx:
-            downloader._download_with_fallbacks(
-                mock.Mock(YoutubeDL=LoginFailYDL),
-                base_opts,
-                "best",
-                "https://www.instagram.com/reel/XYZ/",
-                None,
-            )
+        with mock.patch("downloader._fetch_instagram_graphql_product", return_value=None):
+            with self.assertRaises(RuntimeError) as ctx:
+                downloader._download_with_fallbacks(
+                    mock.Mock(YoutubeDL=LoginFailYDL),
+                    base_opts,
+                    "best",
+                    "https://www.instagram.com/reel/XYZ/",
+                    None,
+                )
         self.assertIn("cookies.txt", str(ctx.exception))
 
     def test_ensure_ios_compatible_retags_hev1_and_remuxes_webm(self) -> None:
@@ -605,6 +607,289 @@ class DownloaderTests(unittest.TestCase):
         err_json = json.loads(err_buf.getvalue().strip().splitlines()[-1])
         self.assertEqual(err_json["bt_cb"], "1")
         self.assertEqual(err_json["status"], "error")
+
+    def test_instagram_shortcode_pk_and_share_resolution(self) -> None:
+        self.assertEqual(
+            downloader.extract_instagram_shortcode("https://www.instagram.com/reel/Chunk8-jurw/?igsh=1"),
+            "Chunk8-jurw",
+        )
+        self.assertEqual(
+            downloader.extract_instagram_shortcode("https://www.instagram.com/reels/Cop84x6u7CP/"),
+            "Cop84x6u7CP",
+        )
+        self.assertEqual(
+            downloader.extract_instagram_shortcode("https://www.instagram.com/marvelskies.fc/reel/CWqAgUZgCku/"),
+            "CWqAgUZgCku",
+        )
+        self.assertEqual(
+            downloader.extract_instagram_shortcode("https://www.instagram.com/p/BQ0eAlwhDrw/"),
+            "BQ0eAlwhDrw",
+        )
+        self.assertEqual(
+            downloader.extract_instagram_shortcode("https://www.instagram.com/tv/BkfuX9UB-eK/"),
+            "BkfuX9UB-eK",
+        )
+        self.assertEqual(
+            downloader.extract_instagram_shortcode(
+                "https://www.instagram.com/accounts/login/?next=%2Freel%2FChunk8-jurw%2F"
+            ),
+            "Chunk8-jurw",
+        )
+        self.assertEqual(downloader.instagram_shortcode_to_pk("Chunk8-jurw"), "2913440072144448240")
+
+        # Share link resolving directly to /reel/...
+        mock_resp_direct = mock.MagicMock()
+        mock_resp_direct.__enter__.return_value = mock_resp_direct
+        mock_resp_direct.geturl.return_value = "https://www.instagram.com/reel/Chunk8-jurw/"
+        mock_opener = mock.MagicMock()
+        mock_opener.open.return_value = mock_resp_direct
+        with mock.patch("downloader.urllib.request.build_opener", return_value=mock_opener):
+            self.assertEqual(
+                downloader.resolve_instagram_url("https://www.instagram.com/share/reel/abc123/"),
+                "https://www.instagram.com/reel/Chunk8-jurw/",
+            )
+
+        # Share link redirecting to login with next=
+        mock_resp_login = mock.MagicMock()
+        mock_resp_login.__enter__.return_value = mock_resp_login
+        mock_resp_login.geturl.return_value = (
+            "https://www.instagram.com/accounts/login/?next=%2Freel%2FCop84x6u7CP%2F"
+        )
+        mock_opener.open.return_value = mock_resp_login
+        with mock.patch("downloader.urllib.request.build_opener", return_value=mock_opener):
+            self.assertEqual(
+                downloader.resolve_instagram_url("https://www.instagram.com/share/xyz789/"),
+                "https://www.instagram.com/reel/Cop84x6u7CP/",
+            )
+
+    def test_instagram_mobile_graphql_extraction_and_fallbacks(self) -> None:
+        captured_requests: list = []
+
+        class FakeCookie:
+            def __init__(self, name: str, value: str) -> None:
+                self.name = name
+                self.value = value
+
+        class FakeOpener:
+            def __init__(self, *handlers):
+                for h in handlers:
+                    if hasattr(h, "cookiejar"):
+                        h.cookiejar._cookies = {}
+                        self._cj = h.cookiejar
+
+            def open(self, req, timeout=20):
+                captured_requests.append(req)
+                cm = mock.MagicMock()
+                if req.full_url == "https://www.instagram.com/":
+                    cm.__enter__.return_value.read.return_value = (
+                        b'<script>["LSD",[],{"token":"TEST_LSD_123"}]</script>'
+                    )
+                else:
+                    body = json.dumps(
+                        {
+                            "data": {
+                                "xig_polaris_media": {
+                                    "if_not_gated_logged_out": {
+                                        "__typename": "XIGPolarisVideoMedia",
+                                        "user": {"username": "creator"},
+                                        "video_versions": [{"url": "https://cdn.ig/v.mp4", "type": 101}],
+                                    }
+                                }
+                            }
+                        }
+                    ).encode("utf-8")
+                    cm.__enter__.return_value.read.return_value = body
+                return cm
+
+        def fake_build_opener(*handlers):
+            return FakeOpener(*handlers)
+
+        class FakeCookieJar:
+            def __iter__(self):
+                return iter([FakeCookie("csrftoken", "TEST_CSRF_456")])
+
+        with mock.patch("downloader.http.cookiejar.CookieJar", FakeCookieJar), mock.patch(
+            "downloader.urllib.request.build_opener", side_effect=fake_build_opener
+        ), mock.patch(
+            "downloader._get_instagram_graphql_doc_id", return_value="27130156389949648"
+        ):
+            fetched = downloader._fetch_instagram_graphql_product("https://www.instagram.com/reel/Chunk8-jurw/")
+
+        self.assertIsNotNone(fetched)
+        assert fetched is not None
+        sc, product = fetched
+        self.assertEqual(sc, "Chunk8-jurw")
+        self.assertEqual(product["user"]["username"], "creator")
+        self.assertEqual(len(captured_requests), 2)
+        gql_req = captured_requests[1]
+        self.assertEqual(gql_req.full_url, "https://www.instagram.com/api/graphql")
+        self.assertEqual(gql_req.get_header("User-agent"), downloader.IOS_SAFARI_UA)
+        self.assertEqual(gql_req.get_header("X-ig-app-id"), downloader.IG_WEB_APP_ID)
+        self.assertEqual(gql_req.get_header("X-fb-lsd"), "TEST_LSD_123")
+        self.assertEqual(gql_req.get_header("X-csrftoken"), "TEST_CSRF_456")
+
+        # Pure-stdlib DASH + video_versions parser
+        dash_xml = (
+            '<MPD xmlns="urn:mpeg:dash:schema:mpd:2011"><Period>'
+            '<AdaptationSet mimeType="video/mp4">'
+            '<Representation id="v1" mimeType="video/mp4" codecs="avc1.64001E" width="720" height="1280" bandwidth="2000000">'
+            '<BaseURL>https://cdn.ig/video.mp4</BaseURL>'
+            '</Representation></AdaptationSet>'
+            '<AdaptationSet mimeType="audio/mp4">'
+            '<Representation id="a1" mimeType="audio/mp4" codecs="mp4a.40.5" bandwidth="128000">'
+            '<BaseURL>https://cdn.ig/audio.m4a</BaseURL>'
+            '</Representation></AdaptationSet>'
+            '</Period></MPD>'
+        )
+        single_info = downloader._build_info_from_ig_product_fallback(
+            {
+                "user": {"username": "demo"},
+                "video_versions": [{"url": "https://cdn.ig/prog.mp4", "type": 101}],
+                "video_dash_manifest": dash_xml,
+                "image_versions2": {"candidates": [{"url": "https://cdn.ig/t.jpg", "width": 720, "height": 1280}]},
+            },
+            "Chunk8-jurw",
+        )
+        self.assertEqual(single_info["title"], "Video by demo")
+        self.assertEqual(len(single_info["formats"]), 3)
+        self.assertTrue(any(f.get("format_id") == "dash-v1" and f.get("width") == 720 for f in single_info["formats"]))
+        self.assertTrue(any(f.get("format_id") == "dash-a1" and f.get("vcodec") == "none" for f in single_info["formats"]))
+
+        carousel_info = downloader._build_info_from_ig_product_fallback(
+            {
+                "user": {"username": "demo"},
+                "carousel_media": [
+                    {"image_versions2": {"candidates": [{"url": "https://cdn.ig/p1.jpg", "width": 1080, "height": 1080}]}},
+                    {"video_versions": [{"url": "https://cdn.ig/v2.mp4", "type": 101}]},
+                ],
+            },
+            "BQ0eAlwhDrw",
+        )
+        self.assertEqual(carousel_info["_type"], "playlist")
+        self.assertEqual(len(carousel_info["entries"]), 2)
+        self.assertEqual(carousel_info["entries"][0]["formats"], [])
+        self.assertEqual(len(carousel_info["entries"][1]["formats"]), 1)
+
+        # _download_with_fallbacks uses GraphQL proactively when curl_cffi is unavailable
+        processed: list[dict] = []
+
+        class ProcessOnlyYDL:
+            def __init__(self, _opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def extract_info(self, _url, download=True):
+                raise AssertionError("extract_info should not run when mobile GraphQL succeeds")
+
+            def process_ie_result(self, info, download=True):
+                processed.append(info)
+
+        fake_product = {
+            "user": {"username": "creator"},
+            "video_versions": [{"url": "https://cdn.ig/v.mp4", "type": 101}],
+        }
+        base_opts = downloader.build_ytdlp_options("best", "/tmp/dl_gql.%(ext)s")
+        with mock.patch("downloader._yt_dlp_can_impersonate", return_value=False), mock.patch(
+            "downloader._fetch_instagram_graphql_product", return_value=("Chunk8-jurw", fake_product)
+        ):
+            info = downloader._download_with_fallbacks(
+                mock.Mock(YoutubeDL=ProcessOnlyYDL),
+                base_opts,
+                "best",
+                "https://www.instagram.com/reel/Chunk8-jurw/",
+                None,
+            )
+        self.assertEqual(info["id"], "Chunk8-jurw")
+        self.assertEqual(len(processed), 1)
+
+        # _download_with_fallbacks falls back to GraphQL after empty media response when curl_cffi IS available
+        processed.clear()
+
+        class EmptyThenProcessYDL:
+            def __init__(self, _opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def extract_info(self, _url, download=True):
+                raise RuntimeError("ERROR: [Instagram] XYZ: Instagram sent an empty media response. rate-limit")
+
+            def process_ie_result(self, info, download=True):
+                processed.append(info)
+
+        with mock.patch("downloader._yt_dlp_can_impersonate", return_value=True), mock.patch(
+            "downloader._fetch_instagram_graphql_product", return_value=("XYZ", fake_product)
+        ):
+            info2 = downloader._download_with_fallbacks(
+                mock.Mock(YoutubeDL=EmptyThenProcessYDL),
+                base_opts,
+                "best",
+                "https://www.instagram.com/reel/XYZ/",
+                None,
+            )
+        self.assertEqual(info2["id"], "XYZ")
+        self.assertEqual(len(processed), 1)
+
+        # _download_media_entries handles mixed photo+video carousel via mobile GraphQL when yt-dlp fails
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            work = downloader.get_work_dir(base)
+
+            class FailingExtractCarouselYDL:
+                def __init__(self, opts):
+                    self.opts = opts
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+                def extract_info(self, _url, download=False):
+                    raise RuntimeError("ERROR: [Instagram] CAR1: rate-limit reached or login required")
+
+                def process_ie_result(self, _entry, download=True):
+                    out_file = Path(self.opts["outtmpl"].replace("%(ext)s", "mp4"))
+                    out_file.write_bytes(b"GQLVIDEO")
+
+            fake_img_resp = mock.MagicMock()
+            fake_img_resp.__enter__.return_value = fake_img_resp
+            fake_img_resp.read.return_value = b"GQLIMG"
+            fake_img_resp.headers = {"Content-Type": "image/jpeg"}
+
+            mixed_product = {
+                "user": {"username": "demo"},
+                "carousel_media": [
+                    {"image_versions2": {"candidates": [{"url": "https://cdn.ig/p1.jpg", "width": 1080, "height": 1080}]}},
+                    {"video_versions": [{"url": "https://cdn.ig/v2.mp4", "type": 101}]},
+                ],
+            }
+            with mock.patch("downloader._yt_dlp_can_impersonate", return_value=True), mock.patch(
+                "downloader._fetch_instagram_graphql_product", return_value=("CAR1", mixed_product)
+            ), mock.patch("downloader.urllib.request.urlopen", return_value=fake_img_resp), mock.patch(
+                "downloader.ensure_ios_compatible", side_effect=lambda p: p
+            ):
+                res_car = downloader._download_media_entries(
+                    mock.Mock(YoutubeDL=FailingExtractCarouselYDL),
+                    "https://www.instagram.com/p/CAR1/",
+                    "best",
+                    work,
+                    "dl_gqlcar",
+                    None,
+                    base,
+                )
+            self.assertEqual(res_car["media_type"], "carousel")
+            self.assertEqual(res_car["count"], 2)
+            self.assertEqual(res_car["file_paths"], ["DropTape/dl_gqlcar_01.jpg", "DropTape/dl_gqlcar_02.mp4"])
 
     def test_translate_user_error_and_version_check(self) -> None:
         self.assertIn(
