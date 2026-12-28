@@ -26,7 +26,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Callable
 
-SHORTCUT_VERSION = "1.3.0"
+SHORTCUT_VERSION = "1.3.1"
 GITHUB_LATEST_RELEASE_API = "https://api.github.com/repos/v1ktxrr/DropTape/releases/latest"
 WORK_SUBDIR = "DropTape"
 DEPS_MARKER_NAME = ".deps_ok"

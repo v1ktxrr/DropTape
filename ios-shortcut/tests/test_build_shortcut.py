@@ -42,6 +42,8 @@ class BuildShortcutTests(unittest.TestCase):
 
         stack: list[tuple[str, str]] = []
         defined_uuids: set[str] = set()
+        menu_expected: dict[str, list[str]] = {}
+        menu_branches: dict[str, list[str]] = {}
 
         for action in actions:
             ident = action["WFWorkflowActionIdentifier"]
@@ -70,12 +72,19 @@ class BuildShortcutTests(unittest.TestCase):
                 gid = params["GroupingIdentifier"]
                 if mode == 0:
                     stack.append((ident, gid))
+                    if ident == "is.workflow.actions.choosefrommenu":
+                        menu_expected[gid] = list(params["WFMenuItems"])
+                        menu_branches[gid] = []
                 elif mode == 1:
                     self.assertTrue(stack, "Modo 1 sem bloco aberto")
                     self.assertEqual(stack[-1], (ident, gid))
+                    if ident == "is.workflow.actions.choosefrommenu":
+                        menu_branches[gid].append(params.get("WFMenuItemTitle"))
                 elif mode == 2:
                     self.assertTrue(stack, "Modo 2 sem bloco aberto")
                     self.assertEqual(stack.pop(), (ident, gid))
+                    if ident == "is.workflow.actions.choosefrommenu":
+                        self.assertEqual(menu_branches[gid], menu_expected[gid])
 
             if "UUID" in params:
                 defined_uuids.add(params["UUID"])

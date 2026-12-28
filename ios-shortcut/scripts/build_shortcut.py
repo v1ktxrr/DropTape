@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SHORTCUT_VERSION = "1.3.0"
+SHORTCUT_VERSION = "1.3.1"
 ASHELL_APPSTORE_URL = "https://apps.apple.com/app/a-shell-mini/id1543537943"
 GITHUB_RELEASES_API = "https://api.github.com/repos/v1ktxrr/DropTape/releases/latest"
 GITHUB_RELEASES_WEB = "https://github.com/v1ktxrr/DropTape/releases/latest"
@@ -1347,7 +1347,6 @@ def build_shortcut_dict(
     for label, mode_value, is_video in (
         (S["menu_1080"], "1080p", "1"),
         (S["menu_m4a"], "m4a", "0"),
-        (S["menu_update"], "update", "0"),
     ):
         add(
             "is.workflow.actions.choosefrommenu",
@@ -1364,6 +1363,14 @@ def build_shortcut_dict(
         WFMenuItemTitle=S["home_import_cookies"],
     )
     add_import_cookies_flow()
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=more_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["menu_update"],
+    )
+    set_mode("update", "0")
 
     add(
         "is.workflow.actions.choosefrommenu",
