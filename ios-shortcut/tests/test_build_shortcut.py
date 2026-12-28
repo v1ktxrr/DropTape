@@ -178,6 +178,16 @@ class BuildShortcutTests(unittest.TestCase):
                 for p in by_ident["is.workflow.actions.downloadurl"]
             ]
             self.assertTrue(any(build_shortcut.GITHUB_RELEASES_API in u for u in dl_urls))
+            self.assertTrue(
+                any(
+                    f"{build_shortcut.GITHUB_RELEASES_DOWNLOAD_BASE}/" in u
+                    and "/BaixaTudo.shortcut" in u
+                    for u in dl_urls
+                )
+            )
+            open_ins = by_ident["is.workflow.actions.openin"]
+            self.assertEqual(len(open_ins), 2)
+            self.assertTrue(all(o.get("WFOpenInAskWhenRun") is False for o in open_ins))
 
             matches = [p.get("WFMatchTextPattern", "") for p in by_ident["is.workflow.actions.text.match"]]
             self.assertTrue(any("icloud\\.com/shortcuts" in pat for pat in matches))
@@ -263,6 +273,14 @@ class BuildShortcutTests(unittest.TestCase):
                 ]
                 self.assertTrue(
                     any(f'--shortcut-name "{expected_cb}"' in s for s in cmd_strings)
+                )
+                dl_url_strings = [
+                    a["WFWorkflowActionParameters"]["WFURL"]["Value"]["string"]
+                    for a in parsed["WFWorkflowActions"]
+                    if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.downloadurl"
+                ]
+                self.assertTrue(
+                    any(f"/{expected_cb}.shortcut" in u for u in dl_url_strings)
                 )
 
                 if shutil.which("shortcuts"):

@@ -13,10 +13,11 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SHORTCUT_VERSION = "1.2.1"
+SHORTCUT_VERSION = "1.2.2"
 ASHELL_APPSTORE_URL = "https://apps.apple.com/app/a-shell-mini/id1543537943"
 GITHUB_RELEASES_API = "https://api.github.com/repos/v1ktxrr/DropTape/releases/latest"
 GITHUB_RELEASES_WEB = "https://github.com/v1ktxrr/DropTape/releases/latest"
+GITHUB_RELEASES_DOWNLOAD_BASE = "https://github.com/v1ktxrr/DropTape/releases/download"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 IOS_SHORTCUT_DIR = REPO_ROOT / "ios-shortcut"
@@ -41,7 +42,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "cb_photos_saved": "Salvo no Fotos: ",
         "cb_error_title": "{name} — Erro",
         "up_to_date_msg": f"Você já está na versão mais recente do {{name}} (v{SHORTCUT_VERSION}).",
-        "update_avail_prompt": "Nova versão disponível no GitHub! Deseja abrir o link para atualizar?",
+        "update_avail_prompt": "Nova versão disponível no GitHub! Deseja baixar e atualizar agora?",
         "btn_update_now": "Atualizar agora",
         "btn_later": "Agora não",
         "update_check_failed": "Não foi possível verificar atualizações agora. Confira sua conexão com a internet.",
@@ -93,7 +94,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "cb_photos_saved": "Saved to Photos: ",
         "cb_error_title": "{name} — Error",
         "up_to_date_msg": f"You are already on the latest version of {{name}} (v{SHORTCUT_VERSION}).",
-        "update_avail_prompt": "A new version is available on GitHub! Open the update link now?",
+        "update_avail_prompt": "A new version is available on GitHub! Download and update now?",
         "btn_update_now": "Update now",
         "btn_later": "Not now",
         "update_check_failed": "Could not check for updates right now. Please check your internet connection.",
@@ -252,6 +253,7 @@ def build_shortcut_dict(
         downloader_source = DEFAULT_DOWNLOADER_PATH.read_text(encoding="utf-8")
 
     actions: list[dict[str, Any]] = []
+    asset_filename = f"{callback_name or shortcut_name}.shortcut"
 
     def add(identifier: str, **params: Any) -> str | None:
         actions.append(make_action(identifier, params))
@@ -452,6 +454,57 @@ def build_shortcut_dict(
             GroupingIdentifier=has_ic_group,
             WFControlFlowMode=1,
         )
+        dl_shortcut_uuid = new_uuid()
+        add(
+            "is.workflow.actions.downloadurl",
+            UUID=dl_shortcut_uuid,
+            CustomOutputName="shortcutUpdateFile",
+            ShowHeaders=False,
+            WFURL=make_token_string(
+                [
+                    f"{GITHUB_RELEASES_DOWNLOAD_BASE}/",
+                    action_output_ref(tag_uuid, "latestTag", []),
+                    f"/{asset_filename}",
+                ]
+            ),
+        )
+        has_dl_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_dl_group,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(
+                    action_output_ref(dl_shortcut_uuid, "shortcutUpdateFile")
+                ),
+            },
+        )
+        named_shortcut_uuid = new_uuid()
+        add(
+            "is.workflow.actions.setitemname",
+            UUID=named_shortcut_uuid,
+            CustomOutputName="namedShortcutFile",
+            WFDontIncludeFileExtension=True,
+            WFInput=token_attachment(
+                action_output_ref(dl_shortcut_uuid, "shortcutUpdateFile")
+            ),
+            WFName=asset_filename,
+        )
+        add(
+            "is.workflow.actions.openin",
+            UUID=new_uuid(),
+            WFOpenInAskWhenRun=False,
+            WFInput=token_attachment(
+                action_output_ref(named_shortcut_uuid, "namedShortcutFile")
+            ),
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_dl_group,
+            WFControlFlowMode=1,
+        )
         has_html_group = new_uuid()
         add(
             "is.workflow.actions.conditional",
@@ -490,6 +543,12 @@ def build_shortcut_dict(
         add(
             "is.workflow.actions.conditional",
             GroupingIdentifier=has_html_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_dl_group,
             UUID=new_uuid(),
             WFControlFlowMode=2,
         )
