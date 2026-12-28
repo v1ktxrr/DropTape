@@ -547,10 +547,11 @@
       const resp = await sendRuntime({ type: "EXPORT_IOS_COOKIES" });
       els.exportIosCookiesBtn.disabled = false;
 
-      if (!resp?.ok || !resp.text || (!resp.hasInstagramSession && !resp.hasFacebookSession)) {
+      const sites = Array.isArray(resp?.connectedPlatforms) ? resp.connectedPlatforms : [];
+      if (!resp?.ok || !resp.text || sites.length === 0) {
         els.exportCookiesFeedback.className = "feedback-line cookies-export-feedback error";
         els.exportCookiesFeedback.textContent =
-          "Nenhuma sessão logada do Instagram/Facebook encontrada. Faça login no instagram.com neste navegador e tente de novo.";
+          "Nenhuma sessão logada encontrada (Instagram, X, Facebook, TikTok, YouTube, etc.). Faça login nos sites desejados neste navegador e tente de novo.";
         return;
       }
 
@@ -564,12 +565,9 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      const sites = [];
-      if (resp.hasInstagramSession) sites.push("Instagram");
-      if (resp.hasFacebookSession) sites.push("Facebook");
       els.exportCookiesFeedback.className = "feedback-line cookies-export-feedback ok";
       els.exportCookiesFeedback.textContent =
-        `cookies.txt salvo (${sites.join(" + ")} conectado). Envie p/ iPhone (AirDrop) e use 🍪 Importar cookies.txt no DropTape.`;
+        `cookies.txt salvo (${sites.join(", ")}). Envie p/ iPhone (AirDrop) e use 🍪 Importar cookies.txt no DropTape.`;
     });
   }
 

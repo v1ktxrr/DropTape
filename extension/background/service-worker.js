@@ -550,26 +550,50 @@ async function exportCookiesForUrl(rawUrl) {
   return exported.text;
 }
 
+const IOS_COOKIE_PLATFORMS = [
+  { name: "Instagram", domains: ["instagram.com"], authCookies: ["sessionid"] },
+  { name: "X / Twitter", domains: ["x.com", "twitter.com"], authCookies: ["auth_token"] },
+  { name: "Facebook", domains: ["facebook.com"], authCookies: ["c_user"] },
+  { name: "TikTok", domains: ["tiktok.com"], authCookies: ["sessionid", "sid_tt"] },
+  { name: "YouTube", domains: ["youtube.com"], authCookies: Array.from(YOUTUBE_AUTH_COOKIE_NAMES) },
+  { name: "Reddit", domains: ["reddit.com"], authCookies: ["token_v2", "reddit_session"] },
+  { name: "Threads", domains: ["threads.net", "threads.com"], authCookies: ["sessionid"] },
+  { name: "LinkedIn", domains: ["linkedin.com"], authCookies: ["li_at"] },
+  { name: "Globoplay", domains: ["globo.com"], authCookies: ["GLBID"] }
+];
+
 async function exportIosSocialCookies() {
   const allMap = new Map();
-  let hasInstagramSession = false;
-  let hasFacebookSession = false;
+  const connectedPlatforms = [];
 
-  for (const domain of ["instagram.com", "facebook.com"]) {
-    try {
-      const list = await chrome.cookies.getAll({ domain });
-      for (const c of list) {
-        allMap.set(`${c.domain}|${c.path}|${c.name}`, c);
-        const cleanDomain = String(c.domain || "").toLowerCase().replace(/^\./, "");
-        if (hostMatches(cleanDomain, "instagram.com") && c.name === "sessionid" && c.value) {
-          hasInstagramSession = true;
+  for (const platform of IOS_COOKIE_PLATFORMS) {
+    const platformMap = new Map();
+    let hasSession = false;
+
+    for (const domain of platform.domains) {
+      try {
+        const list = await chrome.cookies.getAll({ domain });
+        for (const c of list) {
+          platformMap.set(`${c.domain}|${c.path}|${c.name}`, c);
+          const cleanDomain = String(c.domain || "").toLowerCase().replace(/^\./, "");
+          if (
+            hostMatches(cleanDomain, domain) &&
+            platform.authCookies.includes(c.name) &&
+            c.value
+          ) {
+            hasSession = true;
+          }
         }
-        if (hostMatches(cleanDomain, "facebook.com") && c.name === "c_user" && c.value) {
-          hasFacebookSession = true;
-        }
+      } catch {
+        // ignore unavailable domain cookies
       }
-    } catch {
-      // ignore unavailable domain cookies
+    }
+
+    if (hasSession) {
+      for (const [key, cookie] of platformMap.entries()) {
+        allMap.set(key, cookie);
+      }
+      connectedPlatforms.push(platform.name);
     }
   }
 
@@ -577,8 +601,9 @@ async function exportIosSocialCookies() {
     ok: true,
     text: formatNetscapeCookies(allMap),
     count: allMap.size,
-    hasInstagramSession,
-    hasFacebookSession
+    connectedPlatforms,
+    hasInstagramSession: connectedPlatforms.includes("Instagram"),
+    hasFacebookSession: connectedPlatforms.includes("Facebook")
   };
 }
 
