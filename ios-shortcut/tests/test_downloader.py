@@ -172,6 +172,9 @@ class DownloaderTests(unittest.TestCase):
 
             with mock.patch("downloader.Path.home", return_value=fake_home):
                 self.assertEqual(downloader.find_cookies_file(work), home_cookies)
+                parent_cookies = base / "cookies.txt"
+                parent_cookies.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
+                self.assertEqual(downloader.find_cookies_file(work), parent_cookies)
                 work_cookies = work / "cookies.txt"
                 work_cookies.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
                 self.assertEqual(downloader.find_cookies_file(work), work_cookies)
@@ -216,7 +219,9 @@ class DownloaderTests(unittest.TestCase):
             def extract_info(self, _url, download=True):
                 raise RuntimeError("ERROR: [Instagram] XYZ: Requested content is not available, rate-limit reached or login required")
 
-        with mock.patch("downloader._fetch_instagram_graphql_product", return_value=None):
+        with mock.patch("downloader._fetch_instagram_graphql_product", return_value=None), mock.patch(
+            "downloader._check_instagram_oembed_gating", return_value=None
+        ):
             with self.assertRaises(RuntimeError) as ctx:
                 downloader._download_with_fallbacks(
                     mock.Mock(YoutubeDL=LoginFailYDL),
@@ -890,6 +895,60 @@ class DownloaderTests(unittest.TestCase):
             self.assertEqual(res_car["media_type"], "carousel")
             self.assertEqual(res_car["count"], 2)
             self.assertEqual(res_car["file_paths"], ["DropTape/dl_gqlcar_01.jpg", "DropTape/dl_gqlcar_02.mp4"])
+
+    def test_instagram_geoblock_oembed_detection(self) -> None:
+        import urllib.error
+
+        geo_body = (
+            b'{"message":"geoblock_required","description":'
+            b'"This account has set limits on who can see their profile and content."}'
+        )
+        http_err = urllib.error.HTTPError(
+            url="https://www.instagram.com/api/v1/oembed/",
+            code=400,
+            msg="Bad Request",
+            hdrs=None,  # type: ignore[arg-type]
+            fp=io.BytesIO(geo_body),
+        )
+        mock_opener = mock.MagicMock()
+        mock_opener.open.side_effect = http_err
+        with mock.patch("downloader.urllib.request.build_opener", return_value=mock_opener):
+            self.assertEqual(
+                downloader._check_instagram_oembed_gating("https://www.instagram.com/reel/DhgTaw_zJ_0/"),
+                "geoblock_required",
+            )
+
+        self.assertIsNone(downloader._check_instagram_oembed_gating("https://www.youtube.com/watch?v=abc"))
+
+        class LoginFailYDL:
+            def __init__(self, _opts):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def extract_info(self, _url, download=True):
+                raise RuntimeError("ERROR: [Instagram] DhgTaw_zJ_0: Instagram sent an empty media response")
+
+        base_opts = downloader.build_ytdlp_options("best", "/tmp/dl_geo.%(ext)s")
+        with mock.patch("downloader._fetch_instagram_graphql_product", return_value=None), mock.patch(
+            "downloader._check_instagram_oembed_gating", return_value="geoblock_required"
+        ):
+            with self.assertRaises(RuntimeError) as ctx:
+                downloader._download_with_fallbacks(
+                    mock.Mock(YoutubeDL=LoginFailYDL),
+                    base_opts,
+                    "best",
+                    "https://www.instagram.com/reel/DhgTaw_zJ_0/",
+                    None,
+                    lang="pt",
+                )
+        msg = str(ctx.exception)
+        self.assertIn("idade ou país", msg)
+        self.assertIn("cookies.txt", msg)
 
     def test_translate_user_error_and_version_check(self) -> None:
         self.assertIn(

@@ -135,33 +135,41 @@ class BuildShortcutTests(unittest.TestCase):
             self.assertTrue(all(g["errorIfNotFound"] is True for g in get_files))
 
             put_files = by_ident["AsheKube.app.a-Shell-mini.PutFileIntent"]
-            self.assertEqual(len(put_files), 1)
-            self.assertIs(put_files[0]["overwrite"], True)
+            self.assertEqual(len(put_files), 3)
+            self.assertTrue(all(p["overwrite"] is True for p in put_files))
+
+            file_selects = by_ident["is.workflow.actions.file.select"]
+            self.assertEqual(len(file_selects), 2)
+            self.assertTrue(all(fs.get("SelectMultiple") is False for fs in file_selects))
 
             execs = by_ident["AsheKube.app.a-Shell-mini.ExecuteCommandIntent"]
-            self.assertEqual(len(execs), 4)
-            self.assertEqual(execs[0]["openWindow"], "close")
-            self.assertEqual(execs[0]["command"], "rm -rf DropTape/dl_*")
-            self.assertEqual(execs[1]["openWindow"], "close")
-            self.assertEqual(execs[1]["command"], "pwd")
-            self.assertEqual(execs[2]["openWindow"], "close")
-            self.assertEqual(execs[2]["command"], "ls DropTape/.deps_ok")
-            self.assertEqual(execs[3]["openWindow"], "open")
-            self.assertEqual(execs[3]["command"]["WFSerializationType"], "WFTextTokenAttachment")
-            self.assertEqual(execs[3]["command"]["Value"]["VariableName"], "runCommand")
+            copy_cookie_cmds = [
+                e for e in execs if e["command"] == "mkdir -p DropTape && cp cookies.txt DropTape/cookies.txt"
+            ]
+            self.assertEqual(len(copy_cookie_cmds), 2)
+            self.assertTrue(all(e["openWindow"] == "close" for e in copy_cookie_cmds))
 
-            # pwd precisa rodar ANTES de PutFileIntent para detectar ausência do a-Shell mini
-            pwd_idx = next(
-                i
-                for i, a in enumerate(actions)
-                if a["WFWorkflowActionIdentifier"] == "AsheKube.app.a-Shell-mini.ExecuteCommandIntent"
-                and a["WFWorkflowActionParameters"].get("command") == "pwd"
-            )
-            put_idx = next(
+            self.assertTrue(any(e["command"] == "rm -rf DropTape/dl_*" and e["openWindow"] == "close" for e in execs))
+            self.assertTrue(any(e["command"] == "ls DropTape/.deps_ok" and e["openWindow"] == "close" for e in execs))
+            self.assertEqual(execs[-1]["openWindow"], "open")
+            self.assertEqual(execs[-1]["command"]["WFSerializationType"], "WFTextTokenAttachment")
+            self.assertEqual(execs[-1]["command"]["Value"]["VariableName"], "runCommand")
+
+            # pwd do fluxo principal precisa rodar ANTES do último PutFileIntent (droptape_ios.py)
+            put_indices = [
                 i
                 for i, a in enumerate(actions)
                 if a["WFWorkflowActionIdentifier"] == "AsheKube.app.a-Shell-mini.PutFileIntent"
-            )
+            ]
+            put_idx = put_indices[-1]
+            pwd_indices_before_put = [
+                i
+                for i, a in enumerate(actions[:put_idx])
+                if a["WFWorkflowActionIdentifier"] == "AsheKube.app.a-Shell-mini.ExecuteCommandIntent"
+                and a["WFWorkflowActionParameters"].get("command") == "pwd"
+            ]
+            self.assertTrue(pwd_indices_before_put)
+            pwd_idx = pwd_indices_before_put[-1]
             self.assertLess(pwd_idx, put_idx)
 
             # Link de fallback da App Store presente

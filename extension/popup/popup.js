@@ -82,6 +82,8 @@
     defaultPresetSelect: document.getElementById("defaultPresetSelect"),
     audioFormatSelect: document.getElementById("audioFormatSelect"),
     autoCookiesToggle: document.getElementById("autoCookiesToggle"),
+    exportIosCookiesBtn: document.getElementById("exportIosCookiesBtn"),
+    exportCookiesFeedback: document.getElementById("exportCookiesFeedback"),
     recheckHostBtn: document.getElementById("recheckHostBtn"),
     diagYtDlp: document.getElementById("diagYtDlp"),
     diagFfmpeg: document.getElementById("diagFfmpeg"),
@@ -535,6 +537,41 @@
   els.autoCookiesToggle.addEventListener("change", () => {
     saveSettingsPatch({ autoCookiesSocial: els.autoCookiesToggle.checked });
   });
+
+  if (els.exportIosCookiesBtn) {
+    els.exportIosCookiesBtn.addEventListener("click", async () => {
+      els.exportIosCookiesBtn.disabled = true;
+      els.exportCookiesFeedback.className = "feedback-line cookies-export-feedback";
+      els.exportCookiesFeedback.textContent = "Exportando sessão...";
+
+      const resp = await sendRuntime({ type: "EXPORT_IOS_COOKIES" });
+      els.exportIosCookiesBtn.disabled = false;
+
+      if (!resp?.ok || !resp.text || (!resp.hasInstagramSession && !resp.hasFacebookSession)) {
+        els.exportCookiesFeedback.className = "feedback-line cookies-export-feedback error";
+        els.exportCookiesFeedback.textContent =
+          "Nenhuma sessão logada do Instagram/Facebook encontrada. Faça login no instagram.com neste navegador e tente de novo.";
+        return;
+      }
+
+      const blob = new Blob([resp.text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cookies.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      const sites = [];
+      if (resp.hasInstagramSession) sites.push("Instagram");
+      if (resp.hasFacebookSession) sites.push("Facebook");
+      els.exportCookiesFeedback.className = "feedback-line cookies-export-feedback ok";
+      els.exportCookiesFeedback.textContent =
+        `cookies.txt salvo (${sites.join(" + ")} conectado). Envie p/ iPhone (AirDrop) e use 🍪 Importar cookies.txt no DropTape.`;
+    });
+  }
 
   const pingAndRefresh = async () => {
     els.engineStatusText.textContent = "Verificando...";

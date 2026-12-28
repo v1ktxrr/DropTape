@@ -550,6 +550,38 @@ async function exportCookiesForUrl(rawUrl) {
   return exported.text;
 }
 
+async function exportIosSocialCookies() {
+  const allMap = new Map();
+  let hasInstagramSession = false;
+  let hasFacebookSession = false;
+
+  for (const domain of ["instagram.com", "facebook.com"]) {
+    try {
+      const list = await chrome.cookies.getAll({ domain });
+      for (const c of list) {
+        allMap.set(`${c.domain}|${c.path}|${c.name}`, c);
+        const cleanDomain = String(c.domain || "").toLowerCase().replace(/^\./, "");
+        if (hostMatches(cleanDomain, "instagram.com") && c.name === "sessionid" && c.value) {
+          hasInstagramSession = true;
+        }
+        if (hostMatches(cleanDomain, "facebook.com") && c.name === "c_user" && c.value) {
+          hasFacebookSession = true;
+        }
+      }
+    } catch {
+      // ignore unavailable domain cookies
+    }
+  }
+
+  return {
+    ok: true,
+    text: formatNetscapeCookies(allMap),
+    count: allMap.size,
+    hasInstagramSession,
+    hasFacebookSession
+  };
+}
+
 function sendProbeToHost({ url, referer, cookies, deferBotFallback }) {
   const id = `probe-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   return new Promise((resolve) => {
@@ -876,6 +908,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         const next = { ...settings, ...(msg.settings || {}) };
         await saveState({ settings: next });
         sendResponse({ ok: true, settings: next });
+        return;
+      }
+
+      if (msg?.type === "EXPORT_IOS_COOKIES") {
+        const res = await exportIosSocialCookies();
+        sendResponse(res);
         return;
       }
 

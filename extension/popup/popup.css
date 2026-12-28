@@ -1079,6 +1079,18 @@ label,
   gap: 8px;
 }
 
+.cookies-export-desc {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.cookies-export-feedback {
+  text-align: left;
+  min-height: 0;
+}
+
 .diag-box {
   background: var(--surface);
   border: 2px solid var(--border);

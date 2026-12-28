@@ -13,7 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-SHORTCUT_VERSION = "1.2.2"
+SHORTCUT_VERSION = "1.3.0"
 ASHELL_APPSTORE_URL = "https://apps.apple.com/app/a-shell-mini/id1543537943"
 GITHUB_RELEASES_API = "https://api.github.com/repos/v1ktxrr/DropTape/releases/latest"
 GITHUB_RELEASES_WEB = "https://github.com/v1ktxrr/DropTape/releases/latest"
@@ -48,6 +48,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "update_check_failed": "Não foi possível verificar atualizações agora. Confira sua conexão com a internet.",
         "home_paste": "📋 Colar link",
         "home_setup": "🛠️ Preparar / Atualizar motor",
+        "home_import_cookies": "🍪 Importar cookies.txt",
+        "cookies_import_prompt": "Selecione o arquivo cookies.txt (exportado pela extensão DropTape no PC ou navegador).",
+        "cookies_import_ok": (
+            "cookies.txt importado com sucesso! Reels com restrição de idade/país e perfis privados que você segue "
+            "já estão liberados."
+        ),
         "home_check_update": "🔄 Verificar atualização",
         "home_install_ashell": "📲 Instalar a-Shell mini (App Store)",
         "home_help": "❓ Como usar",
@@ -100,6 +106,12 @@ STRINGS: dict[str, dict[str, str]] = {
         "update_check_failed": "Could not check for updates right now. Please check your internet connection.",
         "home_paste": "📋 Paste link",
         "home_setup": "🛠️ Setup / Update engine",
+        "home_import_cookies": "🍪 Import cookies.txt",
+        "cookies_import_prompt": "Select your cookies.txt file (exported from the DropTape desktop extension or browser).",
+        "cookies_import_ok": (
+            "cookies.txt imported successfully! Age/country-restricted Reels and private accounts you follow "
+            "are now unlocked."
+        ),
         "home_check_update": "🔄 Check for updates",
         "home_install_ashell": "📲 Install a-Shell mini (App Store)",
         "home_help": "❓ How to use",
@@ -292,6 +304,142 @@ def build_shortcut_dict(
             WFInput=token_attachment(action_output_ref(url_uuid, "appStoreUrl")),
         )
         add("is.workflow.actions.exit", WFResult={})
+
+    def add_import_cookies_flow() -> None:
+        ck_dir_raw_uuid = new_uuid()
+        add(
+            "AsheKube.app.a-Shell-mini.ExecuteCommandIntent",
+            UUID=ck_dir_raw_uuid,
+            CustomOutputName="cookiesGroupDirRaw",
+            ShowWhenRun=False,
+            command="pwd",
+            keepGoing=True,
+            openWindow="close",
+        )
+        ck_dir_uuid = new_uuid()
+        add(
+            "is.workflow.actions.text.replace",
+            UUID=ck_dir_uuid,
+            CustomOutputName="cookiesGroupDir",
+            WFInput=make_token_string([action_output_ref(ck_dir_raw_uuid, "cookiesGroupDirRaw", [])]),
+            WFReplaceTextCaseSensitive=False,
+            WFReplaceTextFind=r"[\r\n]+",
+            WFReplaceTextRegularExpression=True,
+            WFReplaceTextReplace="",
+        )
+        has_ashell_ck_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ashell_ck_group,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(
+                    _coerce_string(action_output_ref(ck_dir_uuid, "cookiesGroupDir"))
+                ),
+            },
+        )
+        add(
+            "is.workflow.actions.alert",
+            WFAlertActionTitle=shortcut_name,
+            WFAlertActionMessage=S["cookies_import_prompt"],
+            WFAlertActionCancelButtonShown=True,
+        )
+        pick_ck_uuid = new_uuid()
+        add(
+            "is.workflow.actions.file.select",
+            UUID=pick_ck_uuid,
+            CustomOutputName="pickedCookies",
+            SelectMultiple=False,
+        )
+        has_ck_group = new_uuid()
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ck_group,
+            WFControlFlowMode=0,
+            WFCondition=100,
+            WFInput={
+                "Type": "Variable",
+                "Variable": token_attachment(action_output_ref(pick_ck_uuid, "pickedCookies")),
+            },
+        )
+        named_ck_uuid = new_uuid()
+        add(
+            "is.workflow.actions.setitemname",
+            UUID=named_ck_uuid,
+            CustomOutputName="cookiesFile",
+            WFDontIncludeFileExtension=True,
+            WFInput=token_attachment(action_output_ref(pick_ck_uuid, "pickedCookies")),
+            WFName="cookies.txt",
+        )
+        add(
+            "AsheKube.app.a-Shell-mini.PutFileIntent",
+            UUID=new_uuid(),
+            ShowWhenRun=False,
+            file=token_attachment(action_output_ref(named_ck_uuid, "cookiesFile")),
+            overwrite=True,
+        )
+        add(
+            "AsheKube.app.a-Shell-mini.ExecuteCommandIntent",
+            UUID=new_uuid(),
+            ShowWhenRun=False,
+            command="mkdir -p DropTape && cp cookies.txt DropTape/cookies.txt",
+            keepGoing=True,
+            openWindow="close",
+        )
+        add(
+            "is.workflow.actions.alert",
+            WFAlertActionTitle=shortcut_name,
+            WFAlertActionMessage=S["cookies_import_ok"],
+            WFAlertActionCancelButtonShown=False,
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ck_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+        add("is.workflow.actions.exit", WFResult={})
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ashell_ck_group,
+            WFControlFlowMode=1,
+        )
+        missing_ck_menu_group = new_uuid()
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=missing_ck_menu_group,
+            WFControlFlowMode=0,
+            WFMenuPrompt=S["ashell_missing_prompt"],
+            WFMenuItems=[S["home_install_ashell"], S["btn_cancel"]],
+        )
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=missing_ck_menu_group,
+            WFControlFlowMode=1,
+            WFMenuItemTitle=S["home_install_ashell"],
+        )
+        add_open_app_store()
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=missing_ck_menu_group,
+            WFControlFlowMode=1,
+            WFMenuItemTitle=S["btn_cancel"],
+        )
+        add("is.workflow.actions.exit", WFResult={})
+        add(
+            "is.workflow.actions.choosefrommenu",
+            GroupingIdentifier=missing_ck_menu_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
+        add(
+            "is.workflow.actions.conditional",
+            GroupingIdentifier=has_ashell_ck_group,
+            UUID=new_uuid(),
+            WFControlFlowMode=2,
+        )
 
     def add_check_update_flow() -> None:
         gh_resp_uuid = new_uuid()
@@ -946,6 +1094,7 @@ def build_shortcut_dict(
     home_menu_items = [
         S["home_paste"],
         S["home_setup"],
+        S["home_import_cookies"],
         S["home_check_update"],
         S["home_install_ashell"],
         S["home_help"],
@@ -1041,6 +1190,15 @@ def build_shortcut_dict(
         WFInput=token_attachment(action_output_ref(skip_menu_one_uuid, "Text", [])),
         WFVariableName="skipUrlMenu",
     )
+
+    # 2b-2. Importar cookies.txt
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=home_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_import_cookies"],
+    )
+    add_import_cookies_flow()
 
     # 2c. Verificar atualização
     add(
@@ -1173,6 +1331,7 @@ def build_shortcut_dict(
     more_items = [
         S["menu_1080"],
         S["menu_m4a"],
+        S["home_import_cookies"],
         S["menu_update"],
         S["home_check_update"],
         S["home_install_ashell"],
@@ -1197,6 +1356,14 @@ def build_shortcut_dict(
             WFMenuItemTitle=label,
         )
         set_mode(mode_value, is_video)
+
+    add(
+        "is.workflow.actions.choosefrommenu",
+        GroupingIdentifier=more_menu_group,
+        WFControlFlowMode=1,
+        WFMenuItemTitle=S["home_import_cookies"],
+    )
+    add_import_cookies_flow()
 
     add(
         "is.workflow.actions.choosefrommenu",
